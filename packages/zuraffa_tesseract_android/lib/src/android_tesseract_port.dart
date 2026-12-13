@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 
 import 'android_tesseract_channel.dart';
-import 'android_tesseract_exception.dart';
 
 /// The Android [TesseractPort] over the typed [AndroidTesseractChannel].
 ///
@@ -19,48 +19,60 @@ class AndroidTesseractPort implements TesseractPort {
   /// always present on a Flutter Android build, so support is unconditional
   /// and a missing traineddata surfaces at recognition time.
   @override
-  Future<bool> isSupported() async => true;
+  Future<Result<bool, AppFailure>> isSupported(ZfaContext context) async =>
+      const Ok<bool, AppFailure>(true);
 
   @override
-  Future<TesseractModel> loadModel({
+  Future<Result<TesseractModel, AppFailure>> loadModel({
     required String id,
     required Uint8List bytes,
+    required ZfaContext context,
   }) async {
     if (bytes.isEmpty) {
-      throw const AndroidTesseractException(
-        'empty_model',
-        'A language model must carry at least one byte of traineddata.',
-        recoverable: false,
+      return Result.err(
+        tesseractAppFailure(
+          'empty_model',
+          'A language model must carry at least one byte of traineddata.',
+        ),
       );
     }
-    return TesseractModel(id: id, byteLength: bytes.lengthInBytes);
+    return Ok<TesseractModel, AppFailure>(
+      TesseractModel(id: id, byteLength: bytes.lengthInBytes),
+    );
   }
 
   @override
-  Future<TesseractText> recognize({
+  Future<Result<TesseractText, AppFailure>> recognize({
     required String modelId,
     required TesseractRequest request,
+    required ZfaContext context,
   }) async {
-    _rejectUnsupportedEngine(request);
+    final unsupported = _rejectUnsupportedEngine(request);
+    if (unsupported != null) return Result.err(unsupported);
     final text = await channel.callText('extractText', request.encode());
-    return TesseractText(text ?? '');
+    return text.map((value) => TesseractText(value ?? ''));
   }
 
   /// Apple Vision ships only in the iOS plugin, so asking for it here is a
   /// caller error — fail before the channel rather than letting the native
   /// side silently fall back to Tesseract.
-  void _rejectUnsupportedEngine(TesseractRequest request) {
-    if (!request.usesVision) return;
-    throw TesseractEngineException(
-      'unsupported_engine',
-      'OCREngine.vision is only supported on iOS. '
-      'Use TesseractEngine.tesseract or TesseractEngine.defaultEngine on '
-      'Android.',
+  AppFailure? _rejectUnsupportedEngine(TesseractRequest request) {
+    if (!request.usesVision) return null;
+    return AppFailure.policyDenied(
+      message:
+          'OCREngine.vision is only supported on iOS. '
+          'Use TesseractEngine.tesseract or TesseractEngine.defaultEngine on '
+          'Android.',
+      code: 'unsupported_engine',
     );
   }
 
   @override
-  Future<void> unloadModel({required String id}) async {
+  Future<Result<void, AppFailure>> unloadModel({
+    required String id,
+    required ZfaContext context,
+  }) async {
     // Nothing to release: the engine holds no per-id state.
+    return const Ok<void, AppFailure>(null);
   }
 }

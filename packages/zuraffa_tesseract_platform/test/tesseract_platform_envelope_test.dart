@@ -1,21 +1,8 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
-
-class _FakeFailure implements Exception {
-  final String code;
-  final String message;
-  final bool recoverable;
-
-  const _FakeFailure(this.code, this.message, {required this.recoverable});
-
-  @override
-  String toString() => '$code|$message|$recoverable';
-}
-
-_FakeFailure typed(String code, String message, {required bool recoverable}) =>
-    _FakeFailure(code, message, recoverable: recoverable);
 
 void main() {
   group('TesseractPlatformEnvelope', () {
@@ -25,118 +12,166 @@ void main() {
           'text': 'hello',
           'count': 2,
         },
-        onTyped: typed,
       );
 
       final result = await envelope.call('extractText', const {});
 
-      expect(result?['text'], 'hello');
-      expect(result?['count'], 2);
+      expect(result.valueOrNull?['text'], 'hello');
+      expect(result.valueOrNull?['count'], 2);
     });
 
-    test('a null payload decodes as null, not a malformed response',
-        () async {
-      final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => null,
-        onTyped: typed,
-      );
+    test('a null payload decodes as null, not a malformed response', () async {
+      final envelope = TesseractPlatformEnvelope(invoke: (_, __) async => null);
 
-      expect(await envelope.call('extractText', const {}), isNull);
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.isOk, isTrue);
+      expect(result.valueOrNull, isNull);
     });
 
     test('a non-map payload is a malformed_response failure', () async {
       final envelope = TesseractPlatformEnvelope(
         invoke: (_, __) async => 'not a map',
-        onTyped: typed,
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(predicate(
-          (Object e) => e.toString().startsWith('malformed_response|'),
-        )),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull?.code, 'malformed_response');
     });
 
-    test('a native error map is mapped through the taxonomy hook',
-        () async {
+    test('a native error map is normalized to a typed failure', () async {
       final envelope = TesseractPlatformEnvelope(
         invoke: (_, __) async => <String, Object?>{
           'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 'slow'},
         },
-        onTyped: typed,
-        mapNativeError: (code, message) =>
-            code == 'OCR_TIMEOUT' ? typed(code, message, recoverable: true) : null,
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(predicate((Object e) => e.toString() == 'OCR_TIMEOUT|slow|true')),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<TimeoutFailure>());
+      expect(result.errorOrNull?.code, 'OCR_TIMEOUT');
+      expect(result.errorOrNull?.message, 'slow');
     });
 
-    test('an unmapped native code falls through to the adapter factory',
-        () async {
+    test('the taxonomy hook can override the default mapping', () async {
       final envelope = TesseractPlatformEnvelope(
         invoke: (_, __) async => <String, Object?>{
-          'error': <String, Object?>{'code': 'TESSDATA_NOT_FOUND'},
+          'error': <String, Object?>{'code': 'WEIRD', 'message': 'odd'},
         },
-        onTyped: typed,
-        mapNativeError: (_, __) => null,
+        mapNativeError: (code, message) =>
+            AppFailure.policyDenied(message: message, code: code),
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(predicate(
-          (Object e) => e.toString().startsWith('TESSDATA_NOT_FOUND|'),
-        )),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<PolicyDeniedFailure>());
+      expect(result.errorOrNull?.code, 'WEIRD');
     });
 
-    test('a thrown transport failure becomes a non-recoverable channel_error',
-        () async {
+    test(
+      'an unmapped native code falls through to the default mapping',
+      () async {
+        final envelope = TesseractPlatformEnvelope(
+          invoke: (_, __) async => <String, Object?>{
+            'error': <String, Object?>{'code': 'TESSDATA_NOT_FOUND'},
+          },
+          mapNativeError: (_, __) => null,
+        );
+
+        final result = await envelope.call('extractText', const {});
+
+        expect(result.errorOrNull, isA<NotFoundFailure>());
+        expect(result.errorOrNull?.code, 'TESSDATA_NOT_FOUND');
+      },
+    );
+
+    test(
+      'a thrown transport failure becomes a retryable channel_error',
+      () async {
+        final envelope = TesseractPlatformEnvelope(
+          invoke: (_, __) => throw SocketException(),
+        );
+
+        final result = await envelope.call('extractText', const {});
+
+        expect(result.errorOrNull, isA<NetworkFailure>());
+        expect(result.errorOrNull?.code, 'channel_error');
+        expect(result.errorOrNull?.isRetryable, isTrue);
+      },
+    );
+
+    test(
+      'a thrown programming error is a non-retryable channel_error',
+      () async {
+        final envelope = TesseractPlatformEnvelope(
+          invoke: (_, __) => throw StateError('messenger gone'),
+        );
+
+        final result = await envelope.call('extractText', const {});
+
+        expect(result.errorOrNull, isA<UnexpectedFailure>());
+        expect(result.errorOrNull?.code, 'channel_error');
+        expect(result.errorOrNull?.isRetryable, isFalse);
+        expect(result.errorOrNull?.message, contains('messenger gone'));
+      },
+    );
+
+    test('a payload with non-string keys is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) => throw StateError('messenger gone'),
-        onTyped: typed,
+        invoke: (_, __) async => <Object?, Object?>{1: 'one'},
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(predicate((Object e) =>
-            e.toString().contains('channel_error|') &&
-            e.toString().endsWith('|false'))),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
+      expect(result.errorOrNull?.isRetryable, isFalse);
     });
 
-    test('a typed failure from the transport passes through unwrapped',
-        () async {
-      final marker = typed('already_mine', 'thrown by the adapter', recoverable: true);
+    test('a non-string native code is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) => throw marker,
-        onTyped: typed,
-        isTypedError: (Object error) => error == marker,
+        invoke: (_, __) async => <String, Object?>{
+          'error': <String, Object?>{'code': 42, 'message': 'bad code'},
+        },
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(same(marker)),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
     });
 
-    test('a call past the timeout is a recoverable timeout', () async {
+    test('a non-string native message is a malformed_response', () async {
+      final envelope = TesseractPlatformEnvelope(
+        invoke: (_, __) async => <String, Object?>{
+          'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 7},
+        },
+      );
+
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
+    });
+
+    test('a call past the timeout is a retryable timeout', () async {
       final envelope = TesseractPlatformEnvelope(
         invoke: (_, __) => Future<Object?>.delayed(
           const Duration(seconds: 5),
           () => <String, Object?>{'text': 'late'},
         ),
-        onTyped: typed,
         timeout: const Duration(milliseconds: 50),
       );
 
-      await expectLater(
-        () => envelope.call('extractText', const {}),
-        throwsA(predicate((Object e) => e.toString() == 'timeout|The platform call exceeded the timeout window.|true')),
-      );
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<TimeoutFailure>());
+      expect(result.errorOrNull?.code, 'timeout');
+      expect(result.errorOrNull?.isRetryable, isTrue);
     });
   });
 }
+
+/// Named exactly like `dart:io`'s transport exception so the envelope's
+/// runtime-type-name check recognizes it without importing `dart:io`.
+class SocketException implements Exception {}

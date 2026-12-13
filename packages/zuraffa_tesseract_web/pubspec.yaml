@@ -15,7 +15,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  zuraffa: ^7.4.2
+  zuraffa_core: ^8.0.0-dev.37
   zuraffa_tesseract: ^7.4.2
   zuraffa_tesseract_platform: ^7.4.2
 

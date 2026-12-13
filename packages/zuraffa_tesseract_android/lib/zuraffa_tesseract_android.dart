@@ -5,6 +5,5 @@
 library;
 
 export 'src/android_tesseract_channel.dart';
-export 'src/android_tesseract_exception.dart';
 export 'src/android_tesseract_port.dart';
 export 'src/register.dart';

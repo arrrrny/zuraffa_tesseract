@@ -1,21 +1,13 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
 
-import 'web_tesseract_exception.dart';
-
-/// The web channel: the shared [TesseractPlatformEnvelope] machinery with the
-/// plugin's own error taxonomy as a pure data set.
+/// The web channel: the shared [TesseractPlatformEnvelope] machinery.
 ///
 /// The web plugin answers `extractText` with a bare string rather than a map,
 /// so [callText] unwraps that shape before the envelope's map contract is
 /// applied to it.
 class WebTesseractChannel {
-  /// Native codes the plugin reports that a retry may clear.
-  static const Set<String> recoverableCodes = <String>{
-    'OCR_TIMEOUT',
-    'OCR_PROCESS_ERROR',
-    'timeout',
-  };
-
   final ChannelInvoke invoke;
   final Duration timeout;
 
@@ -26,7 +18,7 @@ class WebTesseractChannel {
 
   /// Recognizes [args] and returns the extracted text, or null when the
   /// engine produced nothing.
-  Future<String?> callText(
+  Future<Result<String?, AppFailure>> callText(
     String method,
     Map<String, Object?> args,
   ) async {
@@ -38,17 +30,13 @@ class WebTesseractChannel {
         return raw;
       },
       timeout: timeout,
-      onTyped: WebTesseractException.new,
-      mapNativeError: _mapNativeError,
-      isTypedError: (Object error) => error is WebTesseractException,
     ).call(method, args);
-    return result?['text'] as String?;
+    return result.flatMap((payload) {
+      final raw = payload?['text'];
+      if (raw == null) return const Ok<String?, AppFailure>(null);
+      // A non-string `text` is a typed `malformed_value` failure, never a raw
+      // TypeError escaping the boundary.
+      return TesseractText.decode(raw).map((text) => text.text);
+    });
   }
-
-  static Exception _mapNativeError(String code, String message) =>
-      WebTesseractException(
-        code,
-        message,
-        recoverable: recoverableCodes.contains(code),
-      );
 }

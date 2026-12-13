@@ -1,4 +1,6 @@
-import 'tesseract_exception.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
+
+import 'tesseract_failure.dart';
 
 /// A recognized text result crossing the platform boundary.
 ///
@@ -14,13 +16,18 @@ class TesseractText {
   bool get isEmpty => text.isEmpty;
 
   /// Decodes a channel payload into a [TesseractText].
-  static TesseractText decode(Object? raw) {
-    if (raw == null) return const TesseractText('');
-    if (raw is String) return TesseractText(raw);
-    throw TesseractException(
-      'malformed_value',
-      'Cannot decode "$raw" into a TesseractText.',
-      recoverable: false,
+  ///
+  /// Null decodes as the empty result; anything that is not a string is a
+  /// typed `malformed_value` failure rather than an exception.
+  static Result<TesseractText, AppFailure> decode(Object? raw) {
+    if (raw == null)
+      return const Ok<TesseractText, AppFailure>(TesseractText(''));
+    if (raw is String) return Ok<TesseractText, AppFailure>(TesseractText(raw));
+    return Err<TesseractText, AppFailure>(
+      tesseractAppFailure(
+        'malformed_value',
+        'Cannot decode "$raw" into a TesseractText.',
+      ),
     );
   }
 
@@ -30,8 +37,7 @@ class TesseractText {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TesseractText && text == other.text;
+      identical(this, other) || other is TesseractText && text == other.text;
 
   @override
   int get hashCode => text.hashCode;

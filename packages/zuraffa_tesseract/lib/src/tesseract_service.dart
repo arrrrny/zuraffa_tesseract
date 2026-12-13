@@ -1,8 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 
-import 'tesseract_exception.dart';
 import 'tesseract_model.dart';
 import 'tesseract_port.dart';
 import 'tesseract_value.dart';
@@ -10,6 +9,9 @@ import 'tesseract_value.dart';
 /// Facade over the [TesseractPort]: owns the loaded-model registry and turns
 /// lifecycle mistakes (double load, recognize-before-load) into typed
 /// failures before they reach the platform.
+///
+/// The port is constructor-injected; there is no service locator. Every
+/// method takes the ambient [ZfaContext] and answers a typed [Result].
 class TesseractService {
   final TesseractPort port;
   final Map<String, TesseractModel> _models = <String, TesseractModel>{};
@@ -19,99 +21,103 @@ class TesseractService {
   /// The models currently held by this service.
   Set<String> get loadedModels => Set<String>.unmodifiable(_models.keys);
 
-  Future<bool> supported() => port.isSupported();
+  Future<Result<bool, AppFailure>> supported(ZfaContext context) =>
+      port.isSupported(context);
 
-  Future<TesseractModel> loadModel({
+  /// Loads [id] into the registry.
+  ///
+  /// A double load is a `ConflictFailure` with code `already_loaded`. The
+  /// kernel fixes [AppFailure.isRetryable] to `true` for `ConflictFailure`,
+  /// but retrying this call cannot succeed until the caller unloads the
+  /// model: branch on [AppFailure.code] (`already_loaded`), not on
+  /// `isRetryable`.
+  Future<Result<TesseractModel, AppFailure>> loadModel({
     required String id,
     required Uint8List bytes,
+    required ZfaContext context,
   }) async {
     if (_models.containsKey(id)) {
-      throw TesseractException(
-        'already_loaded',
-        'Model "$id" is already loaded — unload it first.',
-        recoverable: false,
+      return Result.err(
+        AppFailure.conflict(
+          message: 'Model "$id" is already loaded — unload it first.',
+          code: 'already_loaded',
+        ),
       );
     }
-    final model = await port.loadModel(id: id, bytes: bytes);
-    _models[id] = model;
-    return model;
+    final result = await port.loadModel(id: id, bytes: bytes, context: context);
+    switch (result) {
+      case Ok(:final value):
+        _models[id] = value;
+        return result;
+      case Err():
+        return result;
+    }
   }
 
-  Future<TesseractText> recognize({
+  Future<Result<TesseractText, AppFailure>> recognize({
     required String modelId,
     required TesseractRequest request,
+    required ZfaContext context,
+  }) {
+    final missing = _requireLoaded(modelId);
+    if (missing != null) return Future.value(Result.err(missing));
+    return port.recognize(modelId: modelId, request: request, context: context);
+  }
+
+  Future<Result<void, AppFailure>> unloadModel({
+    required String id,
+    required ZfaContext context,
   }) async {
-    _requireLoaded(modelId);
-    return port.recognize(modelId: modelId, request: request);
+    final missing = _requireLoaded(id);
+    if (missing != null) return Result.err(missing);
+    final result = await port.unloadModel(id: id, context: context);
+    if (result.isOk) _models.remove(id);
+    return result;
   }
 
-  Future<void> unloadModel({required String id}) async {
-    _requireLoaded(id);
-    await port.unloadModel(id: id);
-    _models.remove(id);
-  }
-
-  void _requireLoaded(String id) {
-    if (!_models.containsKey(id)) {
-      throw TesseractException(
-        'not_loaded',
-        'Model "$id" is not loaded — call loadModel() first.',
-        recoverable: false,
-      );
-    }
+  AppFailure? _requireLoaded(String id) {
+    if (_models.containsKey(id)) return null;
+    return AppFailure.notFound(
+      message: 'Model "$id" is not loaded — call loadModel() first.',
+      code: 'not_loaded',
+    );
   }
 }
 
-/// A port placeholder registered when no platform adapter was wired: every
+/// A port placeholder used when no platform adapter was injected: every
 /// operation surfaces the typed `port_not_wired` failure instead of a null
 /// dereference at resolve time.
-class _UnwiredTesseractPort implements TesseractPort {
-  const _UnwiredTesseractPort();
+class UnwiredTesseractPort implements TesseractPort {
+  const UnwiredTesseractPort();
 
-  Never _unwired() => throw const TesseractException(
-        'port_not_wired',
+  AppFailure get _unwired => AppFailure.policyDenied(
+    message:
         'No TesseractPort was registered — wire the platform adapter '
         'for the running platform before resolving TesseractService.',
-        recoverable: false,
-      );
+    code: 'port_not_wired',
+  );
 
   @override
-  Future<bool> isSupported() async => _unwired();
+  Future<Result<bool, AppFailure>> isSupported(ZfaContext context) async =>
+      Result.err(_unwired);
 
   @override
-  Future<TesseractModel> loadModel({
+  Future<Result<TesseractModel, AppFailure>> loadModel({
     required String id,
     required Uint8List bytes,
-  }) =>
-      _unwired();
+    required ZfaContext context,
+  }) async => Result.err(_unwired);
 
   @override
-  Future<TesseractText> recognize({
+  Future<Result<TesseractText, AppFailure>> recognize({
     required String modelId,
     required TesseractRequest request,
-  }) =>
-      _unwired();
+    required ZfaContext context,
+  }) async => Result.err(_unwired);
 
   @override
-  Future<void> unloadModel({required String id}) => _unwired();
-}
-
-/// Registers the zuraffa_tesseract stack onto [getIt]: the [TesseractPort] is
-/// normally supplied by the platform adapter package for the running platform
-/// (e.g. `registerIosTesseractDependencies`), so the service falls back to the
-/// GetIt-registered port when no explicit one is passed. Without any
-/// registered port the service resolves over the unwired placeholder and
-/// surfaces typed `port_not_wired` failures.
-void registerTesseractDependencies(
-  GetIt getIt, {
-  TesseractPort? port,
-}) {
-  getIt.registerLazySingleton<TesseractService>(
-    () => TesseractService(
-      port: port ??
-          (getIt.isRegistered<TesseractPort>()
-              ? getIt<TesseractPort>()
-              : const _UnwiredTesseractPort()),
-    ),
-  );
+  Future<Result<void, AppFailure>> unloadModel({
+    required String id,
+    required ZfaContext context,
+  }) async => Result.err(_unwired);
 }

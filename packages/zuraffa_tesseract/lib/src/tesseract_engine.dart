@@ -1,12 +1,10 @@
-import 'tesseract_exception.dart';
-
 /// Which OCR engine a [TesseractRequest] asks for.
 ///
 /// The plugin's own `OCREngine` enum is mirrored here rather than imported:
 /// the core is pure Dart and must not depend on a platform plugin package.
 enum TesseractEngine {
   /// Apple Vision — iOS only. Requesting it anywhere else is a typed
-  /// [TesseractEngineException], raised before the channel is touched.
+  /// `unsupported_engine` failure, answered before the channel is touched.
   vision('vision'),
 
   /// Tesseract (LSTM + legacy) — every platform.
@@ -39,10 +37,4 @@ enum TesseractEngine {
 
   @override
   String toString() => wireValue;
-}
-
-/// Raised when an engine cannot run on the current platform.
-class TesseractEngineException extends TesseractException {
-  const TesseractEngineException(String code, String message)
-      : super(code, message, recoverable: false);
 }

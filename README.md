@@ -5,14 +5,14 @@ Android, iOS, macOS, Web, and Linux.
 
 The package is an **abstraction**: a pure-Dart port (`TesseractPort`), a facade
 (`TesseractService`) that owns the loaded-model registry, typed failures, and
-DI registration. The actual OCR work happens in platform adapters, each of
+the `TesseractModule` composition unit. The actual OCR work happens in platform adapters, each of
 which implements the port over an injected channel.
 
 ## Packages
 
 | Package | Role | Status |
 |---|---|---|
-| `zuraffa_tesseract` | Pure-Dart port, facade, typed exceptions, DI | ✅ |
+| `zuraffa_tesseract` | Pure-Dart port, facade, typed failures, `TesseractModule` | ✅ |
 | `zuraffa_tesseract_platform` | Shared channel envelope (timeout, error taxonomy, single-completion) | ✅ |
 | `zuraffa_tesseract_darwin` | iOS + macOS adapter (SwiftyTesseract 4.0.1+ via SPM) | ✅ |
 | `zuraffa_tesseract_android` | Android adapter (Tesseract4Android) | ✅ |
@@ -23,15 +23,26 @@ which implements the port over an injected channel.
 
 ```dart
 abstract class TesseractPort {
-  Future<bool> isSupported();
-  Future<TesseractModel> loadModel({required String id, required Uint8List bytes});
-  Future<TesseractText> recognize({
+  Future<Result<bool, AppFailure>> isSupported(ZfaContext context);
+  Future<Result<TesseractModel, AppFailure>> loadModel({
+    required String id,
+    required Uint8List bytes,
+    required ZfaContext context,
+  });
+  Future<Result<TesseractText, AppFailure>> recognize({
     required String modelId,
     required TesseractRequest request,
+    required ZfaContext context,
   });
-  Future<void> unloadModel({required String id});
+  Future<Result<void, AppFailure>> unloadModel({
+    required String id,
+    required ZfaContext context,
+  });
 }
 ```
+
+Every method takes the ambient `ZfaContext` and answers a typed `Result`:
+a raw exception never crosses the boundary.
 
 `TesseractRequest` carries the image reference (a path, or a
 `blob:`/`data:`/`http(s)` URL on web), the language codes (`eng`, `eng+tur`),
@@ -41,37 +52,48 @@ the raw Tesseract variables, and an optional tessdata override.
 enforce: a double `loadModel` is `already_loaded`, a `recognize` before its
 load is `not_loaded`, and both fail before the channel is touched.
 
+`TesseractModule implements ZfaModule` is the composition unit: it owns the
+service lifecycle (`start` builds it, `stop` releases it idempotently) and
+takes its capability port by constructor injection.
+
 ## Usage
 
 ```dart
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 import 'package:zuraffa_tesseract_darwin/zuraffa_tesseract_darwin.dart';
 
-// Wire the adapter for the running platform once, at startup
+// Wire the adapter for the running platform once, at composition time
 // (…_android / …_web / …_linux are the other three).
-registerDarwinTesseractDependencies(getIt);
+final module = TesseractModule(
+  port: DarwinTesseractPort(channel: darwinTesseractChannel()),
+);
 
-final ocr = getIt<TesseractService>();
-await ocr.loadModel(id: 'eng', bytes: engTrainedData);
+final context = ZfaContext.root();
+await module.start(context);
+
+final ocr = module.service!;
+await ocr.loadModel(id: 'eng', bytes: engTrainedData, context: context);
 final text = await ocr.recognize(
   modelId: 'eng',
   request: const TesseractRequest(image: '/tmp/shot.png', language: 'eng'),
+  context: context,
 );
 ```
 
-Without a wired adapter every call raises a typed `port_not_wired` failure
-rather than a null dereference.
+Without an injected port every call answers a typed `port_not_wired`
+failure rather than a null dereference.
 
 ## Design notes
 
 - **One completion, exactly once.** Recognition is a timeout race: the engine
   can finish as the deadline fires. `TesseractPlatformEnvelope` serialises the
-  result so the channel answers once, and turns the overrun into a
-  recoverable `timeout`.
-- **The core invents no exception types.** Each adapter supplies its own
-  factory and taxonomy hook, so a caller catches `TesseractException` without
-  knowing which platform produced it.
+  result so the channel answers once, and turns the overrun into a retryable
+  `TimeoutFailure`.
+- **The boundary speaks the kernel's vocabulary.** Native codes normalize to
+  `AppFailure` variants (`TimeoutFailure`, `NotFoundFailure`,
+  `PolicyDeniedFailure`, `NetworkFailure`, …), with the original code kept in
+  `AppFailure.code` so the adapter taxonomy stays observable.
 - **Fix at the package layer.** A defect in an adapter is fixed in that
   adapter, not patched around in a consumer app.
 

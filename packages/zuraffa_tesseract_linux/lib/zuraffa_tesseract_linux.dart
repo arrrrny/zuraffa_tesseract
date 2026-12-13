@@ -5,6 +5,5 @@
 library;
 
 export 'src/linux_tesseract_channel.dart';
-export 'src/linux_tesseract_exception.dart';
 export 'src/linux_tesseract_port.dart';
 export 'src/register.dart';

@@ -1,20 +1,11 @@
+import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
 
-import 'darwin_tesseract_exception.dart';
-
-/// The Darwin channel: the shared [TesseractPlatformEnvelope] machinery with
-/// the plugin's own error taxonomy as a pure data set.
+/// The Darwin channel: the shared [TesseractPlatformEnvelope] machinery.
 ///
-/// The envelope owns the timeout and the "call the Flutter result exactly
-/// once" rule, so no adapter can double-complete a recognition.
+/// The envelope owns the timeout and error normalization, so no adapter can
+/// leak a raw native exception past the boundary.
 class DarwinTesseractChannel {
-  /// Native codes the plugin reports that a retry may clear.
-  static const Set<String> recoverableCodes = <String>{
-    'OCR_TIMEOUT',
-    'OCR_PROCESS_ERROR',
-    'timeout',
-  };
-
   final ChannelInvoke invoke;
   final Duration timeout;
 
@@ -23,22 +14,11 @@ class DarwinTesseractChannel {
     this.timeout = const Duration(seconds: 30),
   });
 
-  Future<Map<String, Object?>?> call(
+  Future<Result<Map<String, Object?>?, AppFailure>> call(
     String method,
     Map<String, Object?> args,
-  ) =>
-      TesseractPlatformEnvelope(
-        invoke: invoke,
-        timeout: timeout,
-        onTyped: DarwinTesseractException.new,
-        mapNativeError: _mapNativeError,
-        isTypedError: (Object error) => error is DarwinTesseractException,
-      ).call(method, args);
-
-  static Exception _mapNativeError(String code, String message) =>
-      DarwinTesseractException(
-        code,
-        message,
-        recoverable: recoverableCodes.contains(code),
-      );
+  ) => TesseractPlatformEnvelope(
+    invoke: invoke,
+    timeout: timeout,
+  ).call(method, args);
 }

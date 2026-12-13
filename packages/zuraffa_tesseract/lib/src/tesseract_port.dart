@@ -1,29 +1,39 @@
 import 'dart:typed_data';
 
+import 'package:zuraffa_core/zuraffa_core.dart';
+
 import 'tesseract_model.dart';
 import 'tesseract_value.dart';
 
-/// The platform-neutral port every adapter implements. Pure Dart — the
-/// transport is injected behind the platform envelope, so tests run offline
-/// with fake channels.
+/// The platform-neutral capability port every adapter implements.
+///
+/// Every method takes the ambient [ZfaContext] as its trailing argument and
+/// answers a typed [Result] — a raw exception never crosses the boundary.
+/// The transport is injected behind the adapter's channel, so tests run
+/// offline with fake channels.
 abstract class TesseractPort {
   const TesseractPort();
 
   /// Whether the host platform can run OCR at all.
-  Future<bool> isSupported();
+  Future<Result<bool, AppFailure>> isSupported(ZfaContext context);
 
   /// Loads the language model [bytes] and binds it to [id].
-  Future<TesseractModel> loadModel({
+  Future<Result<TesseractModel, AppFailure>> loadModel({
     required String id,
     required Uint8List bytes,
+    required ZfaContext context,
   });
 
   /// Runs OCR for [request] against the model bound to [modelId].
-  Future<TesseractText> recognize({
+  Future<Result<TesseractText, AppFailure>> recognize({
     required String modelId,
     required TesseractRequest request,
+    required ZfaContext context,
   });
 
   /// Releases the model bound to [id].
-  Future<void> unloadModel({required String id});
+  Future<Result<void, AppFailure>> unloadModel({
+    required String id,
+    required ZfaContext context,
+  });
 }

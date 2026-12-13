@@ -6,6 +6,5 @@
 library;
 
 export 'src/darwin_tesseract_channel.dart';
-export 'src/darwin_tesseract_exception.dart';
 export 'src/darwin_tesseract_port.dart';
 export 'src/register.dart';

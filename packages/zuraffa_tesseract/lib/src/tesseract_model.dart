@@ -1,5 +1,4 @@
 import 'tesseract_engine.dart';
-import 'tesseract_exception.dart';
 
 /// A Tesseract language model loaded into the engine, bound to [id] until
 /// unloaded. Immutable value object — the service owns the registry.
@@ -62,24 +61,16 @@ class TesseractRequest {
   /// `engine` goes at the top level because that is where the native plugins
   /// read it; the Tesseract variables stay under `options`.
   Map<String, Object?> encode() => <String, Object?>{
-        'imagePath': image,
-        'language': language,
-        'engine': engine.wireValue,
-        if (tessDataPath != null) 'tessData': tessDataPath,
-        if (options.isNotEmpty) 'options': options,
-      };
+    'imagePath': image,
+    'language': language,
+    'engine': engine.wireValue,
+    if (tessDataPath != null) 'tessData': tessDataPath,
+    if (options.isNotEmpty) 'options': options,
+  };
 
   @override
-  String toString() => 'TesseractRequest($image, '
+  String toString() =>
+      'TesseractRequest($image, '
       'engine: ${engine.wireValue}, lang: $language, '
       '${options.length} options)';
-}
-
-/// Exception thrown when the requested language model is not usable.
-class TesseractLanguageException extends TesseractException {
-  const TesseractLanguageException(
-    String code,
-    String message, {
-    bool recoverable = false,
-  }) : super(code, message, recoverable: recoverable);
 }

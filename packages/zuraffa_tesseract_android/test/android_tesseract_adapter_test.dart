@@ -82,6 +82,21 @@ void main() {
       },
     );
 
+    test('a non-string text payload is a typed malformed_value', () async {
+      final channel = AndroidTesseractChannel(
+        invoke: (_, __) async => <String, Object?>{'text': 42},
+      );
+      final port = AndroidTesseractPort(channel: channel);
+
+      final result = await port.recognize(
+        modelId: 'eng',
+        request: const TesseractRequest(image: '/tmp/shot.png'),
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, 'malformed_value');
+    });
+
     test('native error payloads surface as typed failures', () async {
       final channel = AndroidTesseractChannel(
         invoke: (_, __) async {

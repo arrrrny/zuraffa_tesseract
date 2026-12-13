@@ -24,6 +24,13 @@ class TesseractService {
   Future<Result<bool, AppFailure>> supported(ZfaContext context) =>
       port.isSupported(context);
 
+  /// Loads [id] into the registry.
+  ///
+  /// A double load is a `ConflictFailure` with code `already_loaded`. The
+  /// kernel fixes [AppFailure.isRetryable] to `true` for `ConflictFailure`,
+  /// but retrying this call cannot succeed until the caller unloads the
+  /// model: branch on [AppFailure.code] (`already_loaded`), not on
+  /// `isRetryable`.
   Future<Result<TesseractModel, AppFailure>> loadModel({
     required String id,
     required Uint8List bytes,

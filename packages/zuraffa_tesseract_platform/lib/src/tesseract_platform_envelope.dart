@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
@@ -17,6 +18,33 @@ typedef AppFailureMapper = AppFailure? Function(String code, String message);
 /// outside [TesseractPlatformEnvelope.call].
 class _EnvelopeTimeout implements Exception {
   const _EnvelopeTimeout();
+}
+
+/// Whether [error] is a transport failure rather than a programming error.
+///
+/// The kernel's [zfaTransportErrorTypeNames] names the `dart:io` /
+/// `package:http` transports. A Flutter method channel adds
+/// `PlatformException` and `MissingPluginException`, which this pure-Dart
+/// package cannot name with an `is` check (it has no Flutter dependency), so
+/// the runtime type name is the identity used for all of them.
+bool _isTransportError(Object error) {
+  final typeName = error.runtimeType.toString();
+  return zfaTransportErrorTypeNames.contains(typeName) ||
+      typeName == 'PlatformException' ||
+      typeName == 'MissingPluginException';
+}
+
+/// Copies [value] into a string-keyed map, or answers null when it is not a
+/// map whose keys are all strings.
+Map<String, Object?>? _stringKeyedMap(Object? value) {
+  if (value is! Map) return null;
+  final out = <String, Object?>{};
+  for (final entry in value.entries) {
+    final key = entry.key;
+    if (key is! String) return null;
+    out[key] = entry.value;
+  }
+  return out;
 }
 
 /// The shared channel envelope: every adapter platform call goes through
@@ -50,36 +78,74 @@ class TesseractPlatformEnvelope {
           code: 'timeout',
         ),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      developer.log(
+        'The platform call "$method" failed',
+        name: 'zuraffa_tesseract_platform',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      // Only a transport failure is retryable. A deterministic programming
+      // error (StateError, TypeError, an assertion) must not reach the caller
+      // as a retryable network failure, or a caller that retries on
+      // `isRetryable` loops forever.
+      if (_isTransportError(e)) {
+        return Result.err(
+          AppFailure.network(
+            message: 'The platform call "$method" failed: $e',
+            code: 'channel_error',
+            reason: NetworkFailureReason.unknown,
+            vendorCode: e.runtimeType.toString(),
+          ),
+        );
+      }
       return Result.err(
-        AppFailure.network(
+        AppFailure.unexpected(
           message: 'The platform call "$method" failed: $e',
           code: 'channel_error',
-          reason: NetworkFailureReason.unknown,
-          vendorCode: e.runtimeType.toString(),
         ),
       );
     }
     if (raw == null) return const Ok<Map<String, Object?>?, AppFailure>(null);
-    if (raw is! Map) {
+    final result = _stringKeyedMap(raw);
+    if (result == null) {
       return Result.err(
         AppFailure.unexpected(
           message:
-              'The platform call "$method" returned a non-map payload: '
+              'The platform call "$method" returned a malformed payload: '
               '$raw',
           code: 'malformed_response',
         ),
       );
     }
-    final result = Map<String, Object?>.from(raw);
     final error = result['error'];
     if (error is Map) {
-      final payload = Map<String, Object?>.from(error);
-      final code = (payload['code'] as String?) ?? 'unknown';
-      final message = (payload['message'] as String?) ?? '';
+      final payload = _stringKeyedMap(error);
+      if (payload == null) {
+        return Result.err(
+          AppFailure.unexpected(
+            message:
+                'The platform call "$method" returned a malformed error '
+                'payload: $error',
+            code: 'malformed_response',
+          ),
+        );
+      }
+      final code = payload['code'];
+      final message = payload['message'];
+      if (code is! String? || message is! String?) {
+        return Result.err(
+          AppFailure.unexpected(
+            message:
+                'The platform call "$method" returned a malformed error '
+                'payload: $payload',
+            code: 'malformed_response',
+          ),
+        );
+      }
       return Result.err(
-        mapNativeError?.call(code, message) ??
-            tesseractAppFailure(code, message),
+        mapNativeError?.call(code ?? 'unknown', message ?? '') ??
+            tesseractAppFailure(code ?? 'unknown', message ?? ''),
       );
     }
     return Ok<Map<String, Object?>?, AppFailure>(result);

@@ -85,16 +85,73 @@ void main() {
       },
     );
 
-    test('a thrown transport failure becomes a typed channel_error', () async {
+    test(
+      'a thrown transport failure becomes a retryable channel_error',
+      () async {
+        final envelope = TesseractPlatformEnvelope(
+          invoke: (_, __) => throw SocketException(),
+        );
+
+        final result = await envelope.call('extractText', const {});
+
+        expect(result.errorOrNull, isA<NetworkFailure>());
+        expect(result.errorOrNull?.code, 'channel_error');
+        expect(result.errorOrNull?.isRetryable, isTrue);
+      },
+    );
+
+    test(
+      'a thrown programming error is a non-retryable channel_error',
+      () async {
+        final envelope = TesseractPlatformEnvelope(
+          invoke: (_, __) => throw StateError('messenger gone'),
+        );
+
+        final result = await envelope.call('extractText', const {});
+
+        expect(result.errorOrNull, isA<UnexpectedFailure>());
+        expect(result.errorOrNull?.code, 'channel_error');
+        expect(result.errorOrNull?.isRetryable, isFalse);
+        expect(result.errorOrNull?.message, contains('messenger gone'));
+      },
+    );
+
+    test('a payload with non-string keys is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) => throw StateError('messenger gone'),
+        invoke: (_, __) async => <Object?, Object?>{1: 'one'},
       );
 
       final result = await envelope.call('extractText', const {});
 
-      expect(result.errorOrNull, isA<NetworkFailure>());
-      expect(result.errorOrNull?.code, 'channel_error');
-      expect(result.errorOrNull?.message, contains('messenger gone'));
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
+      expect(result.errorOrNull?.isRetryable, isFalse);
+    });
+
+    test('a non-string native code is a malformed_response', () async {
+      final envelope = TesseractPlatformEnvelope(
+        invoke: (_, __) async => <String, Object?>{
+          'error': <String, Object?>{'code': 42, 'message': 'bad code'},
+        },
+      );
+
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
+    });
+
+    test('a non-string native message is a malformed_response', () async {
+      final envelope = TesseractPlatformEnvelope(
+        invoke: (_, __) async => <String, Object?>{
+          'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 7},
+        },
+      );
+
+      final result = await envelope.call('extractText', const {});
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, 'malformed_response');
     });
 
     test('a call past the timeout is a retryable timeout', () async {
@@ -114,3 +171,7 @@ void main() {
     });
   });
 }
+
+/// Named exactly like `dart:io`'s transport exception so the envelope's
+/// runtime-type-name check recognizes it without importing `dart:io`.
+class SocketException implements Exception {}

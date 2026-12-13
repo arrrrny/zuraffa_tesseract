@@ -7,10 +7,15 @@ import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 /// A fake port: records calls and replays canned answers, so the facade's
 /// lifecycle rules are tested without a platform.
 class _FakePort implements TesseractPort {
-  _FakePort({this.supported = true, this.failLoad = false});
+  _FakePort({
+    this.supported = true,
+    this.failLoad = false,
+    this.failUnload = false,
+  });
 
   bool supported;
   bool failLoad;
+  bool failUnload;
   int loadCalls = 0;
   int recognizeCalls = 0;
   int unloadCalls = 0;
@@ -55,6 +60,14 @@ class _FakePort implements TesseractPort {
     required ZfaContext context,
   }) async {
     unloadCalls++;
+    if (failUnload) {
+      return Result.err(
+        AppFailure.unexpected(
+          message: 'the engine refused to release the model',
+          code: 'unload_failed',
+        ),
+      );
+    }
     return const Ok<void, AppFailure>(null);
   }
 }
@@ -142,6 +155,63 @@ void main() {
 
       await service.loadModel(id: 'eng', bytes: Uint8List(1), context: context);
       expect(port.loadCalls, 2);
+    });
+
+    test('a failed unload keeps the model registered', () async {
+      final service = TesseractService(port: _FakePort(failUnload: true));
+      await service.loadModel(id: 'eng', bytes: Uint8List(1), context: context);
+
+      final result = await service.unloadModel(id: 'eng', context: context);
+
+      expect(result.errorOrNull?.code, 'unload_failed');
+      expect(service.loadedModels, <String>{
+        'eng',
+      }, reason: 'the registry only drops an id the port actually released');
+    });
+
+    test(
+      'already_loaded is a conflict: branch on code, not isRetryable',
+      () async {
+        final service = TesseractService(port: _FakePort());
+        await service.loadModel(
+          id: 'eng',
+          bytes: Uint8List(1),
+          context: context,
+        );
+
+        final result = await service.loadModel(
+          id: 'eng',
+          bytes: Uint8List(1),
+          context: context,
+        );
+
+        expect(result.errorOrNull, isA<ConflictFailure>());
+        expect(result.errorOrNull?.code, 'already_loaded');
+        // Pinned, not endorsed: the kernel fixes ConflictFailure.isRetryable to
+        // true, so a caller driven by it would loop until it unloads.
+        expect(result.errorOrNull?.isRetryable, isTrue);
+      },
+    );
+
+    test('native codes keep their old recoverability', () {
+      final timeout = tesseractAppFailure('OCR_TIMEOUT', 'slow');
+      expect(timeout, isA<TimeoutFailure>());
+      expect(timeout.isRetryable, isTrue);
+
+      final process = tesseractAppFailure('OCR_PROCESS_ERROR', 'crashed');
+      expect(process.isRetryable, isTrue);
+      expect(process.code, 'OCR_PROCESS_ERROR');
+
+      final init = tesseractAppFailure('INIT_ERROR', 'bad tessdata');
+      expect(init.isRetryable, isFalse);
+      expect(init.code, 'INIT_ERROR');
+
+      final unsupported = tesseractAppFailure('UNSUPPORTED_ENGINE', 'no');
+      expect(
+        unsupported.isRetryable,
+        isFalse,
+        reason: 'an unsupported engine is a caller error, not a retry',
+      );
     });
 
     test('a port failure propagates unchanged', () async {

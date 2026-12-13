@@ -1,4 +1,5 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
 
 /// The Android channel: the shared [TesseractPlatformEnvelope] machinery.
@@ -30,6 +31,12 @@ class AndroidTesseractChannel {
       },
       timeout: timeout,
     ).call(method, args);
-    return result.map((payload) => payload?['text'] as String?);
+    return result.flatMap((payload) {
+      final raw = payload?['text'];
+      if (raw == null) return const Ok<String?, AppFailure>(null);
+      // A non-string `text` is a typed `malformed_value` failure, never a raw
+      // TypeError escaping the boundary.
+      return TesseractText.decode(raw).map((text) => text.text);
+    });
   }
 }

@@ -9,7 +9,7 @@ import 'tesseract_service.dart';
 /// constructor-injected, and the module only owns the lifecycle of the
 /// facade built over it. [start] builds the service after store hydration;
 /// [stop] releases it and is idempotent.
-class TesseractModule implements ZfaModule {
+class TesseractModule extends ZfaModule {
   final TesseractPort _port;
   TesseractService? _service;
 
@@ -21,15 +21,6 @@ class TesseractModule implements ZfaModule {
 
   @override
   String get id => 'zuraffa_tesseract';
-
-  @override
-  Set<String> get dependsOn => const <String>{};
-
-  @override
-  void registerDescriptors(ZfaTypeRegistry registry) {}
-
-  @override
-  void configure(ZfaBootstrapBuilder builder) {}
 
   @override
   Future<Result<void, AppFailure>> start(ZfaContext context) async {

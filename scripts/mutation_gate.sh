@@ -11,7 +11,8 @@
 # Usage:
 #   scripts/mutation_gate.sh                       # every package, plan/grade
 #   scripts/mutation_gate.sh packages/<name>       # one package
-#   scripts/mutation_gate.sh packages/<name> --run # sweep + grade one package
+#   scripts/mutation_gate.sh packages/<name> --run mutation-scope.xml # sweep + grade one package
+#                                                (`--run` takes the config to sweep)
 #   scripts/mutation_gate.sh packages/<name> --list-scope
 #   scripts/mutation_gate.sh packages/<name> --report mutation-out/mutation-test.xunit.xml
 #

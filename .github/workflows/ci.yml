@@ -94,4 +94,4 @@ jobs:
       - name: Resolve
         run: flutter pub get
       - name: Mutation sweep of the platform contract
-        run: ./scripts/mutation_gate.sh packages/zuraffa_tesseract_platform_interface --run
+        run: ./scripts/mutation_gate.sh packages/zuraffa_tesseract_platform_interface --run mutation-scope.xml

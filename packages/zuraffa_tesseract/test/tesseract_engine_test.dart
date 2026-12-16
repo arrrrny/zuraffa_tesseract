@@ -13,9 +13,15 @@ void main() {
     });
 
     test('accepts the enum names and the bare default spelling', () {
-      expect(TesseractEngine.tryParse('default'), TesseractEngine.defaultEngine);
+      expect(
+        TesseractEngine.tryParse('default'),
+        TesseractEngine.defaultEngine,
+      );
       expect(TesseractEngine.tryParse('VISION'), TesseractEngine.vision);
-      expect(TesseractEngine.tryParse('  Tesseract '), TesseractEngine.tesseract);
+      expect(
+        TesseractEngine.tryParse('  Tesseract '),
+        TesseractEngine.tesseract,
+      );
     });
 
     test('passes an already-parsed engine through', () {

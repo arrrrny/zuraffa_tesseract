@@ -11,7 +11,11 @@ import 'tesseract_value.dart';
 /// answers a typed [Result] — a raw exception never crosses the boundary.
 /// The transport is injected behind the adapter's channel, so tests run
 /// offline with fake channels.
-abstract class TesseractPort {
+///
+/// It is also a [ZfaPlatformPort]: an adapter holds native or JS resources and
+/// the learned traineddata, so it answers the kernel's one lifecycle member,
+/// [dispose], which `TesseractModule.stop()` drives (zuraffa_core#362).
+abstract class TesseractPort implements ZfaPlatformPort {
   const TesseractPort();
 
   /// Whether the host platform can run OCR at all.

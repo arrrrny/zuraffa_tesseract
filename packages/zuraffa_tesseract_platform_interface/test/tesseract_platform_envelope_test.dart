@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:test/test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
+import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 void main() {
   group('TesseractPlatformEnvelope', () {
@@ -14,16 +14,24 @@ void main() {
         },
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.valueOrNull?['text'], 'hello');
       expect(result.valueOrNull?['count'], 2);
     });
 
     test('a null payload decodes as null, not a malformed response', () async {
-      final envelope = TesseractPlatformEnvelope(invoke: (_, __) async => null);
+      final envelope = TesseractPlatformEnvelope(invoke: (_, _) async => null);
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.isOk, isTrue);
       expect(result.valueOrNull, isNull);
@@ -31,22 +39,30 @@ void main() {
 
     test('a non-map payload is a malformed_response failure', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => 'not a map',
+        invoke: (_, _) async => 'not a map',
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull?.code, 'malformed_response');
     });
 
     test('a native error map is normalized to a typed failure', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 'slow'},
         },
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<TimeoutFailure>());
       expect(result.errorOrNull?.code, 'OCR_TIMEOUT');
@@ -55,14 +71,18 @@ void main() {
 
     test('the taxonomy hook can override the default mapping', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{'code': 'WEIRD', 'message': 'odd'},
         },
         mapNativeError: (code, message) =>
             AppFailure.policyDenied(message: message, code: code),
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<PolicyDeniedFailure>());
       expect(result.errorOrNull?.code, 'WEIRD');
@@ -72,45 +92,72 @@ void main() {
       'an unmapped native code falls through to the default mapping',
       () async {
         final envelope = TesseractPlatformEnvelope(
-          invoke: (_, __) async => <String, Object?>{
+          invoke: (_, _) async => <String, Object?>{
             'error': <String, Object?>{'code': 'TESSDATA_NOT_FOUND'},
           },
-          mapNativeError: (_, __) => null,
+          mapNativeError: (_, _) => null,
         );
 
-        final result = await envelope.call('extractText', const {});
+        final result = await envelope.call(
+          'extractText',
+          const {},
+          context: ZfaContext.root(),
+        );
 
         expect(result.errorOrNull, isA<NotFoundFailure>());
         expect(result.errorOrNull?.code, 'TESSDATA_NOT_FOUND');
       },
     );
 
+    test('a thrown channel error maps through the kernel taxonomy', () async {
+      final envelope = TesseractPlatformEnvelope(
+        invoke: (_, _) => throw PlatformException(),
+      );
+
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
+
+      expect(result.errorOrNull, isA<UnexpectedFailure>());
+      expect(result.errorOrNull?.code, zfaPlatformChannelErrorCode);
+      expect(result.errorOrNull?.isRetryable, isFalse);
+    });
+
     test(
-      'a thrown transport failure becomes a retryable channel_error',
+      'a thrown missing-plugin error is a not-found platform failure',
       () async {
         final envelope = TesseractPlatformEnvelope(
-          invoke: (_, __) => throw SocketException(),
+          invoke: (_, _) => throw MissingPluginException(),
         );
 
-        final result = await envelope.call('extractText', const {});
+        final result = await envelope.call(
+          'extractText',
+          const {},
+          context: ZfaContext.root(),
+        );
 
-        expect(result.errorOrNull, isA<NetworkFailure>());
-        expect(result.errorOrNull?.code, 'channel_error');
-        expect(result.errorOrNull?.isRetryable, isTrue);
+        expect(result.errorOrNull, isA<NotFoundFailure>());
+        expect(result.errorOrNull?.code, zfaPlatformMissingPluginCode);
       },
     );
 
     test(
-      'a thrown programming error is a non-retryable channel_error',
+      'a thrown programming error is a non-retryable native failure',
       () async {
         final envelope = TesseractPlatformEnvelope(
-          invoke: (_, __) => throw StateError('messenger gone'),
+          invoke: (_, _) => throw StateError('messenger gone'),
         );
 
-        final result = await envelope.call('extractText', const {});
+        final result = await envelope.call(
+          'extractText',
+          const {},
+          context: ZfaContext.root(),
+        );
 
         expect(result.errorOrNull, isA<UnexpectedFailure>());
-        expect(result.errorOrNull?.code, 'channel_error');
+        expect(result.errorOrNull?.code, zfaPlatformNativeErrorCode);
         expect(result.errorOrNull?.isRetryable, isFalse);
         expect(result.errorOrNull?.message, contains('messenger gone'));
       },
@@ -118,10 +165,14 @@ void main() {
 
     test('a payload with non-string keys is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => <Object?, Object?>{1: 'one'},
+        invoke: (_, _) async => <Object?, Object?>{1: 'one'},
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<UnexpectedFailure>());
       expect(result.errorOrNull?.code, 'malformed_response');
@@ -130,12 +181,16 @@ void main() {
 
     test('a non-string native code is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{'code': 42, 'message': 'bad code'},
         },
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<UnexpectedFailure>());
       expect(result.errorOrNull?.code, 'malformed_response');
@@ -143,12 +198,16 @@ void main() {
 
     test('a non-string native message is a malformed_response', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 7},
         },
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<UnexpectedFailure>());
       expect(result.errorOrNull?.code, 'malformed_response');
@@ -156,14 +215,18 @@ void main() {
 
     test('a call past the timeout is a retryable timeout', () async {
       final envelope = TesseractPlatformEnvelope(
-        invoke: (_, __) => Future<Object?>.delayed(
+        invoke: (_, _) => Future<Object?>.delayed(
           const Duration(seconds: 5),
           () => <String, Object?>{'text': 'late'},
         ),
         timeout: const Duration(milliseconds: 50),
       );
 
-      final result = await envelope.call('extractText', const {});
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
 
       expect(result.errorOrNull, isA<TimeoutFailure>());
       expect(result.errorOrNull?.code, 'timeout');
@@ -172,6 +235,8 @@ void main() {
   });
 }
 
-/// Named exactly like `dart:io`'s transport exception so the envelope's
-/// runtime-type-name check recognizes it without importing `dart:io`.
-class SocketException implements Exception {}
+/// Named exactly like Flutter's channel exceptions so the kernel's
+/// runtime-type-name taxonomy recognizes them without a Flutter import.
+class PlatformException implements Exception {}
+
+class MissingPluginException implements Exception {}

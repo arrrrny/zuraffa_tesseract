@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The 100% mutation gate's sweep config for this package.
+     Every hand-written lib source is in scope; generated parts are excluded
+     by the gate itself. Run through scripts/mutation_gate.sh. -->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/android_tesseract_channel.dart</file>
+    <file>lib/src/android_tesseract_port.dart</file>
+    <file>lib/src/register.dart</file>
+    <file>lib/zuraffa_tesseract_android.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test</command>
+  </commands>
+</mutations>

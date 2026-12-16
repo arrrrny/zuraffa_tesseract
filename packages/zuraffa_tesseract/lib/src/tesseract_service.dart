@@ -90,6 +90,10 @@ class TesseractService {
 class UnwiredTesseractPort implements TesseractPort {
   const UnwiredTesseractPort();
 
+  /// Nothing to release: an unwired port holds no platform or model state.
+  @override
+  Future<void> dispose() async {}
+
   AppFailure get _unwired => AppFailure.policyDenied(
     message:
         'No TesseractPort was registered — wire the platform adapter '

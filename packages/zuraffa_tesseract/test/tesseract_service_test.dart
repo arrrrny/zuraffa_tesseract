@@ -7,6 +7,9 @@ import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 /// A fake port: records calls and replays canned answers, so the facade's
 /// lifecycle rules are tested without a platform.
 class _FakePort implements TesseractPort {
+  @override
+  Future<void> dispose() async {}
+
   _FakePort({
     this.supported = true,
     this.failLoad = false,

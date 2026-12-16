@@ -3,7 +3,7 @@ description: >-
   Tesseract OCR adapter for Linux: bridges zuraffa_tesseract to the
   tesseract_ocr Linux plugin (the system tesseract library via C++ interop)
   over a typed method channel.
-version: 7.4.2
+version: 8.0.0-dev.41
 homepage: https://zuraffa.com
 
 resolution: workspace
@@ -15,14 +15,17 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  zuraffa_core: ^8.0.0-dev.37
-  zuraffa_tesseract: ^7.4.2
-  zuraffa_tesseract_platform: ^7.4.2
+  # The native Linux implementation (TesseractOcrPlugin) lives in this
+  # plugin; the adapter's MethodChannel('tesseract_ocr') talks to it.
+  tesseract_ocr: ^0.6.0
+  zuraffa_core: ^8.0.0-dev.41
+  zuraffa_tesseract: ^8.0.0-dev.41
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.41
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  lints: ^4.0.0
+  lints: ^6.1.0
   test: ^1.25.0
 
 repository: https://github.com/arrrrny/zuraffa_tesseract
@@ -33,9 +36,3 @@ topics:
   - tesseract
   - linux
   - zuraffa
-
-flutter:
-  plugin:
-    platforms:
-      linux:
-        pluginClass: TesseractOcrPlugin

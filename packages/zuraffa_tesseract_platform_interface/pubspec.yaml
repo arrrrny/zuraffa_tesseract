@@ -1,8 +1,9 @@
-name: zuraffa_tesseract_platform
+name: zuraffa_tesseract_platform_interface
 description: >-
-  Shared channel envelope for the zuraffa_tesseract adapters: the timeout,
-  the native error taxonomy hook, and single-completion.
-version: 7.4.2
+  Shared channel envelope for the zuraffa_tesseract adapters: the
+  ZfaContext-guarded call boundary, the traineddata model store, and the
+  resettable platform-port registry.
+version: 8.0.0-dev.41
 homepage: https://zuraffa.com
 
 resolution: workspace
@@ -11,11 +12,11 @@ environment:
   sdk: ^3.11.0
 
 dependencies:
-  zuraffa_core: ^8.0.0-dev.37
-  zuraffa_tesseract: ^7.4.2
+  zuraffa_core: ^8.0.0-dev.41
+  zuraffa_tesseract: ^8.0.0-dev.41
 
 dev_dependencies:
-  lints: ^4.0.0
+  lints: ^6.1.0
   test: ^1.25.0
 
 repository: https://github.com/arrrrny/zuraffa_tesseract

@@ -1,0 +1,87 @@
+environment:
+  sdk: ^3.11.0
+package:zuraffa_tesseract/zuraffa_tesseract.dart:
+  tesseractAppFailure (function: AppFailure Function(String, String))
+  TesseractEngine (enum):
+    defaultEngine (enum constant: TesseractEngine)
+    tesseract (enum constant: TesseractEngine)
+    values (static const getter: List<TesseractEngine>)
+    vision (enum constant: TesseractEngine)
+    tryParse (static method: TesseractEngine? Function(Object?))
+    wireValue (getter: String)
+    toString (method: String Function())
+  TesseractModel (class extends Object):
+    new (const constructor: TesseractModel Function({required int byteLength, required String id}))
+    byteLength (getter: int)
+    hashCode (getter: int)
+    id (getter: String)
+    == (method: bool Function(Object))
+    toString (method: String Function())
+  TesseractModule (class extends ZfaModule):
+    new (constructor: TesseractModule Function({TesseractPort? port}))
+    id (getter: String)
+    service (getter: TesseractService?)
+    start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    stop (method: Future<void> Function())
+  TesseractPort (class extends Object implements ZfaPlatformPort, abstract):
+    new (const constructor: TesseractPort Function())
+    isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
+    loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
+    recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
+    unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
+  TesseractRequest (class extends Object):
+    new (const constructor: TesseractRequest Function({TesseractEngine engine = TesseractEngine.defaultEngine, required String image, String language = 'eng', Map<String, String> options = {}, String? tessDataPath}))
+    engine (getter: TesseractEngine)
+    image (getter: String)
+    language (getter: String)
+    options (getter: Map<String, String>)
+    tessDataPath (getter: String?)
+    usesVision (getter: bool)
+    encode (method: Map<String, Object?> Function())
+    toString (method: String Function())
+  TesseractService (class extends Object):
+    new (constructor: TesseractService Function({required TesseractPort port}))
+    loadedModels (getter: Set<String>)
+    port (getter: TesseractPort)
+    loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
+    recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
+    supported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
+    unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
+  TesseractText (class extends Object):
+    decode (static method: Result<TesseractText, AppFailure> Function(Object?))
+    new (const constructor: TesseractText Function(String))
+    hashCode (getter: int)
+    isEmpty (getter: bool)
+    text (getter: String)
+    == (method: bool Function(Object))
+    encode (method: Object Function())
+    toString (method: String Function())
+  UnwiredTesseractPort (class extends Object implements TesseractPort):
+    new (const constructor: UnwiredTesseractPort Function())
+    dispose (method: Future<void> Function())
+    isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
+    loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
+    recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
+    unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
+dart:async:
+  Future (referenced)
+dart:core:
+  List (referenced)
+  Map (referenced)
+  Object (referenced)
+  Set (referenced)
+  String (referenced)
+  bool (referenced)
+  int (referenced)
+dart:typed_data:
+  Uint8List (referenced)
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.41):
+  ZfaModule (referenced)
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.41):
+  ZfaContext (referenced)
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.41):
+  AppFailure (referenced)
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
+  Result (referenced)
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.41):
+  ZfaPlatformPort (referenced)

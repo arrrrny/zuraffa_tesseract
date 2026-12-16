@@ -28,8 +28,16 @@ class TesseractModule extends ZfaModule {
     return const Ok<void, AppFailure>(null);
   }
 
+  /// Releases the facade and disposes the injected platform port.
+  ///
+  /// The port is a [ZfaPlatformPort], so its [ZfaPlatformPort.dispose] is what
+  /// releases native handles and persisted traineddata. Clearing [_service]
+  /// first makes a second [stop] a no-op, and the port's own dispose is
+  /// idempotent by contract.
   @override
   Future<void> stop() async {
+    final service = _service;
     _service = null;
+    if (service != null) await service.port.dispose();
   }
 }

@@ -34,7 +34,7 @@ void main() {
 
     test('an empty result decodes as empty, not an error', () async {
       final channel = LinuxTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{'text': ''},
+        invoke: (_, _) async => <String, Object?>{'text': ''},
       );
       final port = LinuxTesseractPort(channel: channel);
 
@@ -48,7 +48,7 @@ void main() {
     });
 
     test('a null payload decodes as empty, not a malformed response', () async {
-      final channel = LinuxTesseractChannel(invoke: (_, __) async => null);
+      final channel = LinuxTesseractChannel(invoke: (_, _) async => null);
       final port = LinuxTesseractPort(channel: channel);
 
       final result = await port.recognize(
@@ -66,7 +66,7 @@ void main() {
       () async {
         var calls = 0;
         final channel = LinuxTesseractChannel(
-          invoke: (_, __) async {
+          invoke: (_, _) async {
             calls++;
             return '';
           },
@@ -86,7 +86,7 @@ void main() {
 
     test('native error payloads surface as typed failures', () async {
       final channel = LinuxTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'TESSDATA_NOT_FOUND',
@@ -109,7 +109,7 @@ void main() {
 
     test('a recoverable native code maps to a retryable failure', () async {
       final channel = LinuxTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'OCR_TIMEOUT',
@@ -132,7 +132,7 @@ void main() {
 
     test('a recognition past the timeout is a recoverable timeout', () async {
       final channel = LinuxTesseractChannel(
-        invoke: (_, __) =>
+        invoke: (_, _) =>
             Future<String>.delayed(const Duration(seconds: 5), () => 'late'),
         timeout: const Duration(milliseconds: 50),
       );
@@ -151,7 +151,7 @@ void main() {
     test('vision is rejected before the transport is touched', () async {
       var calls = 0;
       final channel = LinuxTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           calls++;
           return 'should not run';
         },
@@ -193,5 +193,31 @@ void main() {
 
       expect(seen, 'tesseract');
     });
+
+    test(
+      'loadModel persists the traineddata instead of discarding it',
+      () async {
+        final port = LinuxTesseractPort(
+          channel: LinuxTesseractChannel(invoke: (_, _) async => null),
+        );
+        final bytes = Uint8List.fromList(<int>[1, 2, 3]);
+
+        final loaded = await port.loadModel(
+          id: 'eng',
+          bytes: bytes,
+          context: context,
+        );
+
+        expect(loaded.isOk, isTrue);
+        expect(port.modelStore['eng'], orderedEquals(<int>[1, 2, 3]));
+        // A later mutation of the caller's buffer cannot change the persisted
+        // traineddata.
+        bytes[0] = 99;
+        expect(port.modelStore['eng'], orderedEquals(<int>[1, 2, 3]));
+
+        await port.unloadModel(id: 'eng', context: context);
+        expect(port.modelStore.contains('eng'), isFalse);
+      },
+    );
   });
 }

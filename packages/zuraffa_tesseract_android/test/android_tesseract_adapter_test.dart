@@ -33,7 +33,7 @@ void main() {
     });
 
     test('an empty result decodes as empty, not an error', () async {
-      final channel = AndroidTesseractChannel(invoke: (_, __) async => '');
+      final channel = AndroidTesseractChannel(invoke: (_, _) async => '');
       final port = AndroidTesseractPort(channel: channel);
 
       final result = await port.recognize(
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('a null payload decodes as empty, not a malformed response', () async {
-      final channel = AndroidTesseractChannel(invoke: (_, __) async => null);
+      final channel = AndroidTesseractChannel(invoke: (_, _) async => null);
       final port = AndroidTesseractPort(channel: channel);
 
       final result = await port.recognize(
@@ -64,7 +64,7 @@ void main() {
       () async {
         var calls = 0;
         final channel = AndroidTesseractChannel(
-          invoke: (_, __) async {
+          invoke: (_, _) async {
             calls++;
             return '';
           },
@@ -84,7 +84,7 @@ void main() {
 
     test('a non-string text payload is a typed malformed_value', () async {
       final channel = AndroidTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{'text': 42},
+        invoke: (_, _) async => <String, Object?>{'text': 42},
       );
       final port = AndroidTesseractPort(channel: channel);
 
@@ -99,7 +99,7 @@ void main() {
 
     test('native error payloads surface as typed failures', () async {
       final channel = AndroidTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'TESSDATA_NOT_FOUND',
@@ -122,7 +122,7 @@ void main() {
 
     test('a recoverable native code maps to a retryable failure', () async {
       final channel = AndroidTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'OCR_TIMEOUT',
@@ -145,7 +145,7 @@ void main() {
 
     test('a recognition past the timeout is a recoverable timeout', () async {
       final channel = AndroidTesseractChannel(
-        invoke: (_, __) =>
+        invoke: (_, _) =>
             Future<String>.delayed(const Duration(seconds: 5), () => 'late'),
         timeout: const Duration(milliseconds: 50),
       );
@@ -164,7 +164,7 @@ void main() {
     test('vision is rejected before the transport is touched', () async {
       var calls = 0;
       final channel = AndroidTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           calls++;
           return 'should not run';
         },

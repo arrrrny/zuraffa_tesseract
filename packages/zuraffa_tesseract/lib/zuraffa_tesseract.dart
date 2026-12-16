@@ -4,7 +4,7 @@
 /// (`TesseractService`), typed failures, and a `TesseractModule` for the
 /// Zuraffa v8 bootstrap. Platform adapters implement the port over an
 /// injected platform channel — the shared envelope machinery lives in
-/// `zuraffa_tesseract_platform`.
+/// `zuraffa_tesseract_platform_interface`.
 library;
 
 export 'src/tesseract_engine.dart';

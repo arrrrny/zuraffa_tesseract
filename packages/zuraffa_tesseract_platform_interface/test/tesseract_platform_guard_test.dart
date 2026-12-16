@@ -136,6 +136,18 @@ void main() {
       expect(store.length, 1);
     });
 
+    test('retainOwned adopts the buffer without copying it', () {
+      final store = TesseractModelStore();
+      final bytes = Uint8List.fromList(<int>[1, 2, 3]);
+
+      final stored = store.retainOwned('eng', bytes);
+      bytes[0] = 99;
+
+      expect(stored, orderedEquals(<int>[99, 2, 3]));
+      expect(store['eng'], orderedEquals(<int>[99, 2, 3]));
+      expect(() => stored[0] = 7, throwsUnsupportedError);
+    });
+
     test('release drops the persisted traineddata', () {
       final store = TesseractModelStore();
       store.retain('eng', Uint8List.fromList(<int>[1]));

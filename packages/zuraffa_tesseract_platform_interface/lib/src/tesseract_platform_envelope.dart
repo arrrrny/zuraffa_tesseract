@@ -12,6 +12,15 @@ typedef ChannelInvoke =
 /// return null to fall through to the shared default mapping.
 typedef AppFailureMapper = AppFailure? Function(String code, String message);
 
+/// The kernel's transport recognition, applied ahead of the platform
+/// taxonomy: `SocketException`/`ClientException` are transient transport
+/// failures, and the platform mapper would classify them as non-retryable
+/// native errors ([zfaTransportErrorTypeNames] is their single definition).
+final ZfaFailureClassifier<AppFailure> _transportClassifier =
+    ZfaTransportFailureClassifier<AppFailure>(
+      (message) => AppFailure.network(message: message),
+    );
+
 /// Copies [value] into a string-keyed map, or answers null when it is not a
 /// map whose keys are all strings.
 Map<String, Object?>? _stringKeyedMap(Object? value) {
@@ -57,7 +66,7 @@ class TesseractPlatformEnvelope {
     required ZfaContext context,
   }) async {
     final guarded = await guard.run<Object?>(
-      () => Future.sync(() => invoke(method, args)).timeout(
+      () => _invokeClassified(method, args).timeout(
         timeout,
         // The mapper returns an existing AppFailure unchanged, so the
         // envelope's own timeout keeps its adapter code instead of degrading
@@ -119,5 +128,23 @@ class TesseractPlatformEnvelope {
       );
     }
     return Ok<Map<String, Object?>?, AppFailure>(result);
+  }
+
+  /// Invokes the transport, normalizing a thrown transport error into its
+  /// retryable [AppFailure] before the platform mapper sees it.
+  ///
+  /// The mapper is total, so anything this does not classify still reaches
+  /// [ZfaPlatformFailureMapper] unchanged.
+  Future<Object?> _invokeClassified(
+    String method,
+    Map<String, Object?> args,
+  ) async {
+    try {
+      return await invoke(method, args);
+    } on Object catch (error, stackTrace) {
+      final classified = _transportClassifier.classify(error, stackTrace);
+      if (classified != null) throw classified;
+      rethrow;
+    }
   }
 }

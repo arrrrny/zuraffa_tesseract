@@ -16,6 +16,7 @@ package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interfac
     contains (method: bool Function(String))
     release (method: Uint8List? Function(String))
     retain (method: Uint8List Function(String, Uint8List))
+    retainOwned (method: Uint8List Function(String, Uint8List))
   TesseractPlatformEnvelope (class extends Object):
     new (const constructor: TesseractPlatformEnvelope Function({ZfaPlatformCallGuard guard = ZfaPlatformCallGuard(), required FutureOr<Object?> Function(String, Map<String, Object?>) invoke, AppFailure? Function(String, String)? mapNativeError, Duration timeout = Duration(seconds: 30)}))
     guard (getter: ZfaPlatformCallGuard)
@@ -25,7 +26,6 @@ package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interfac
     call (method: Future<Result<Map<String, Object?>?, AppFailure>> Function(String, Map<String, Object?>, {required ZfaContext context}))
   AppFailureMapper (type alias for AppFailure? Function(String, String))
   ChannelInvoke (type alias for FutureOr<Object?> Function(String, Map<String, Object?>))
-  TesseractPlatformRegistry (type alias for ZfaPlatformPortRegistry<TesseractPort>)
 dart:async:
   Future (referenced)
   FutureOr (referenced)
@@ -47,8 +47,6 @@ package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
   Result (referenced)
 package:zuraffa_core/src/runtime/platform/zfa_platform_call_guard.dart (^8.0.0-dev.41):
   ZfaPlatformCallGuard (referenced)
-package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.41):
-  ZfaPlatformPortRegistry (referenced)
 package:zuraffa_core/src/runtime/service/zfa_compute_pool.dart (^8.0.0-dev.41):
   ZfaComputePool (referenced)
 package:zuraffa_tesseract/src/tesseract_model.dart (^8.0.0-dev.41):

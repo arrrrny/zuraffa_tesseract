@@ -139,5 +139,41 @@ void main() {
       expect(result.errorOrNull, isA<TimeoutFailure>());
       expect(result.errorOrNull?.code, 'timeout');
     });
+
+    test('a failing compute pool short-circuits recognize', () async {
+      var calls = 0;
+      final channel = DarwinTesseractChannel(
+        invoke: (_, _) async {
+          calls++;
+          return <String, Object?>{};
+        },
+      );
+      final port = DarwinTesseractPort(
+        channel: channel,
+        computePool: _FailingPool(),
+      );
+
+      final result = await port.recognize(
+        modelId: 'eng',
+        request: const TesseractRequest(image: '/tmp/shot.png'),
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, 'pool_failed');
+      expect(calls, 0, reason: 'the channel is never reached');
+    });
   });
+}
+
+/// A compute pool that always fails, so `recognize`'s short-circuit is
+/// exercised before the channel is touched.
+class _FailingPool implements ZfaComputePool {
+  @override
+  Future<Result<O, AppFailure>> run<I, O>(
+    I input,
+    O Function(I) work, {
+    ZfaContext? context,
+  }) async => Err<O, AppFailure>(
+    AppFailure.unexpected(message: 'pool failed', code: 'pool_failed'),
+  );
 }

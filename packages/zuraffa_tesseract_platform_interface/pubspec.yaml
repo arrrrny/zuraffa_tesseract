@@ -1,8 +1,9 @@
 name: zuraffa_tesseract_platform_interface
 description: >-
-  Shared channel envelope for the zuraffa_tesseract adapters: the
-  ZfaContext-guarded call boundary, the traineddata model store, and the
-  resettable platform-port registry.
+  Shared adapter-helper library for the zuraffa_tesseract platform adapters:
+  the ZfaContext-guarded channel envelope, the traineddata model store, and
+  the model lifecycle mixin. The capability port and its value types stay in
+  zuraffa_tesseract by design (see README).
 version: 8.0.0-dev.41
 homepage: https://zuraffa.com
 

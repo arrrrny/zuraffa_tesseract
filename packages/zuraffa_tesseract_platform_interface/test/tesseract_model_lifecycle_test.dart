@@ -65,6 +65,24 @@ void main() {
       expect(adapter.modelStore.contains('eng'), isFalse);
     });
 
+    test(
+      'a cancellation while the copy is in flight still does not persist it',
+      () async {
+        final cancellation = CancellationToken();
+        final adapter = _Adapter(_LatePool(cancellation));
+        final context = ZfaContext.root(cancellation: cancellation);
+
+        final loaded = await adapter.loadModel(
+          id: 'eng',
+          bytes: Uint8List.fromList(<int>[1]),
+          context: context,
+        );
+
+        expect(loaded.errorOrNull, isA<CancelledFailure>());
+        expect(adapter.modelStore.contains('eng'), isFalse);
+      },
+    );
+
     test('dispose clears every persisted model and is idempotent', () async {
       final adapter = _Adapter(_RecordingPool());
       final context = ZfaContext.root();
@@ -100,6 +118,25 @@ class _RecordingPool implements ZfaComputePool {
     contexts.add(context);
     final failure = context?.abortFailure;
     if (failure != null) return Err<O, AppFailure>(failure);
+    return Ok<O, AppFailure>(work(input));
+  }
+}
+
+/// A compute pool that observes the context only at entry (like
+/// [InlineComputePool]) and answers Ok even when the context is cancelled
+/// while the work is in flight.
+class _LatePool implements ZfaComputePool {
+  _LatePool(this.cancellation);
+
+  final CancellationToken cancellation;
+
+  @override
+  Future<Result<O, AppFailure>> run<I, O>(
+    I input,
+    O Function(I) work, {
+    ZfaContext? context,
+  }) async {
+    cancellation.cancel();
     return Ok<O, AppFailure>(work(input));
   }
 }

@@ -109,6 +109,21 @@ void main() {
       },
     );
 
+    test('a thrown transport error is a retryable network failure', () async {
+      final envelope = TesseractPlatformEnvelope(
+        invoke: (_, _) => throw SocketException(),
+      );
+
+      final result = await envelope.call(
+        'extractText',
+        const {},
+        context: ZfaContext.root(),
+      );
+
+      expect(result.errorOrNull, isA<NetworkFailure>());
+      expect(result.errorOrNull?.isRetryable, isTrue);
+    });
+
     test('a thrown channel error maps through the kernel taxonomy', () async {
       final envelope = TesseractPlatformEnvelope(
         invoke: (_, _) => throw PlatformException(),
@@ -240,3 +255,5 @@ void main() {
 class PlatformException implements Exception {}
 
 class MissingPluginException implements Exception {}
+
+class SocketException implements Exception {}

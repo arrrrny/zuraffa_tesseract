@@ -8,11 +8,11 @@ import 'tesseract_model_store.dart';
 /// The traineddata lifecycle every platform adapter shares
 /// (zuraffa_tesseract#3).
 ///
-/// `loadModel` persists the bytes in the adapter's [modelStore] (a defensive,
-/// unmodifiable copy) instead of validating and dropping them, `unloadModel`
-/// releases them, and `dispose` drops whatever is left. The lifecycle is
-/// context-aware: a done [ZfaContext] answers its abort failure before any
-/// state changes.
+/// `loadModel` persists the bytes in the adapter's [modelStore] (an
+/// unmodifiable view of the pool's owned copy) instead of validating and
+/// dropping them, `unloadModel` releases them, and `dispose` drops whatever
+/// is left. The lifecycle is context-aware: a done [ZfaContext] answers its
+/// abort failure before any state changes, and again after the copy returns.
 ///
 /// The adapter supplies [modelStore] and [computePool] and implements the
 /// channel-bound members ([TesseractPort.isSupported] and
@@ -49,7 +49,14 @@ mixin TesseractModelLifecycle implements TesseractPort {
     );
     switch (copied) {
       case Ok(:final value):
-        modelStore.retain(id, value);
+        // The pool observes the context at entry only, so a cancellation
+        // that arrived while the copy was in flight can still answer Ok.
+        // Check after the await, like ZfaPlatformCallGuard's post-flight.
+        final abort = context.abortFailure;
+        if (abort != null) return Result.err(abort);
+        // The pool's result is an owned buffer: adopt it instead of copying
+        // the multi-megabyte traineddata a second time on this isolate.
+        modelStore.retainOwned(id, value);
         return Ok<TesseractModel, AppFailure>(
           TesseractModel(id: id, byteLength: value.lengthInBytes),
         );

@@ -6,7 +6,7 @@ set -e
 
 GREEN='\033[0;32m'; BLUE='\033[0;34m'; RED='\033[0;31m'; NC='\033[0m'
 
-PACKAGES_IN_ORDER=("zuraffa_tesseract" "zuraffa_tesseract_platform" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux")
+PACKAGES_IN_ORDER=("zuraffa_tesseract" "zuraffa_tesseract_platform_interface" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux")
 ROOT_DIR="$(cd "$(dirname "$0")/.." >/dev/null 2>&1; pwd -P)"
 
 for pkg in "${PACKAGES_IN_ORDER[@]}"; do

@@ -5,8 +5,9 @@ import 'dart:typed_data';
 ///
 /// `loadModel` used to validate the bytes and drop them, so a platform that
 /// needs the traineddata later in the session had nothing to read. The store
-/// is the fix: `loadModel` [retain]s a defensive, unmodifiable copy keyed by
-/// model id, `recognize` can read it back, and `unloadModel` [release]s it.
+/// is the fix: `loadModel` [retainOwned]s the pool's already-owned copy (or
+/// [retain]s a defensive copy for external callers) keyed by model id,
+/// `recognize` can read it back, and `unloadModel` [release]s it.
 /// It is deliberately a plain value holder (no service locator): each port
 /// owns its own instance.
 class TesseractModelStore {
@@ -29,6 +30,19 @@ class TesseractModelStore {
   /// unmodifiable view.
   Uint8List retain(String id, Uint8List bytes) {
     final stored = Uint8List.fromList(bytes).asUnmodifiableView();
+    _models[id] = stored;
+    return stored;
+  }
+
+  /// Persists [bytes] under [id] without copying it, answering the stored,
+  /// unmodifiable view.
+  ///
+  /// This is the adopter variant for a buffer the caller already owns and
+  /// will never touch again — the compute pool's result, whose copy was just
+  /// made on the pool's isolate. [retain] stays the defensive-copy API for
+  /// external callers.
+  Uint8List retainOwned(String id, Uint8List bytes) {
+    final stored = bytes.asUnmodifiableView();
     _models[id] = stored;
     return stored;
   }

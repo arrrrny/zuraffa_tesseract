@@ -19,7 +19,7 @@ own, so their pubspecs no longer declare plugin classes nothing implements.
 | Package | Role | Status |
 |---|---|---|
 | `zuraffa_tesseract` | Pure-Dart port, facade, typed failures, `TesseractModule` | ✅ |
-| `zuraffa_tesseract_platform_interface` | Shared channel envelope (`ZfaContext` guard, error taxonomy), traineddata store, resettable platform registry | ✅ |
+| `zuraffa_tesseract_platform_interface` | Shared adapter helpers: channel envelope (`ZfaContext` guard, error taxonomy), traineddata store, model-lifecycle mixin | ✅ |
 | `zuraffa_tesseract_darwin` | iOS + macOS adapter (SwiftyTesseract 4.0.1+ via SPM) | ✅ |
 | `zuraffa_tesseract_android` | Android adapter (Tesseract4Android) | ✅ |
 | `zuraffa_tesseract_web` | Web adapter (tesseract.js WebAssembly) | ✅ |

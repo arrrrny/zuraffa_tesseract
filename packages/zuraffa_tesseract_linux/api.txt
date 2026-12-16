@@ -1,0 +1,45 @@
+environment:
+  flutter: >=3.19.0
+  sdk: ^3.11.0
+package:zuraffa_tesseract_linux/zuraffa_tesseract_linux.dart:
+  linuxTesseractMethodChannel (static const getter: MethodChannel = MethodChannel('tesseract_ocr'))
+  linuxTesseractChannel (function: LinuxTesseractChannel Function({Duration? timeout}))
+  LinuxTesseractChannel (class extends Object):
+    new (const constructor: LinuxTesseractChannel Function({required FutureOr<Object?> Function(String, Map<String, Object?>) invoke, Duration timeout = Duration(seconds: 30)}))
+    invoke (getter: FutureOr<Object?> Function(String, Map<String, Object?>))
+    timeout (getter: Duration)
+    call (method: Future<Result<Map<String, Object?>?, AppFailure>> Function(String, Map<String, Object?>, {required ZfaContext context}))
+  LinuxTesseractPort (class extends Object with TesseractModelLifecycle):
+    new (constructor: LinuxTesseractPort Function({required LinuxTesseractChannel channel, ZfaComputePool computePool = InlineComputePool(), TesseractModelStore? models}))
+    channel (getter: LinuxTesseractChannel)
+    computePool (getter: ZfaComputePool)
+    modelStore (getter: TesseractModelStore)
+    isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
+    recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
+dart:async:
+  Future (referenced)
+  FutureOr (referenced)
+dart:core:
+  Duration (referenced)
+  Map (referenced)
+  Object (referenced)
+  String (referenced)
+  bool (referenced)
+package:flutter/src/services/platform_channel.dart ({sdk: flutter}):
+  MethodChannel (referenced)
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.41):
+  ZfaContext (referenced)
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.41):
+  AppFailure (referenced)
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
+  Result (referenced)
+package:zuraffa_core/src/runtime/service/zfa_compute_pool.dart (^8.0.0-dev.41):
+  ZfaComputePool (referenced)
+package:zuraffa_tesseract/src/tesseract_model.dart (^8.0.0-dev.41):
+  TesseractRequest (referenced)
+package:zuraffa_tesseract/src/tesseract_value.dart (^8.0.0-dev.41):
+  TesseractText (referenced)
+package:zuraffa_tesseract_platform_interface/src/tesseract_model_lifecycle.dart (^8.0.0-dev.41):
+  TesseractModelLifecycle (referenced)
+package:zuraffa_tesseract_platform_interface/src/tesseract_model_store.dart (^8.0.0-dev.41):
+  TesseractModelStore (referenced)

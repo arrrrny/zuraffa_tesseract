@@ -1,10 +1,11 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
+import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 /// The Darwin channel: the shared [TesseractPlatformEnvelope] machinery.
 ///
-/// The envelope owns the timeout and error normalization, so no adapter can
-/// leak a raw native exception past the boundary.
+/// The envelope owns the timeout, the [ZfaContext] enforcement and error
+/// normalization, so no adapter can leak a raw native exception past the
+/// boundary.
 class DarwinTesseractChannel {
   final ChannelInvoke invoke;
   final Duration timeout;
@@ -16,9 +17,10 @@ class DarwinTesseractChannel {
 
   Future<Result<Map<String, Object?>?, AppFailure>> call(
     String method,
-    Map<String, Object?> args,
-  ) => TesseractPlatformEnvelope(
+    Map<String, Object?> args, {
+    required ZfaContext context,
+  }) => TesseractPlatformEnvelope(
     invoke: invoke,
     timeout: timeout,
-  ).call(method, args);
+  ).call(method, args, context: context);
 }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
@@ -13,26 +12,14 @@ typedef ChannelInvoke =
 /// return null to fall through to the shared default mapping.
 typedef AppFailureMapper = AppFailure? Function(String code, String message);
 
-/// Sentinel for the envelope's own timeout: thrown by the `onTimeout`
-/// callback and converted to a typed `timeout` failure — never observable
-/// outside [TesseractPlatformEnvelope.call].
-class _EnvelopeTimeout implements Exception {
-  const _EnvelopeTimeout();
-}
-
-/// Whether [error] is a transport failure rather than a programming error.
-///
-/// The kernel's [zfaTransportErrorTypeNames] names the `dart:io` /
-/// `package:http` transports. A Flutter method channel adds
-/// `PlatformException` and `MissingPluginException`, which this pure-Dart
-/// package cannot name with an `is` check (it has no Flutter dependency), so
-/// the runtime type name is the identity used for all of them.
-bool _isTransportError(Object error) {
-  final typeName = error.runtimeType.toString();
-  return zfaTransportErrorTypeNames.contains(typeName) ||
-      typeName == 'PlatformException' ||
-      typeName == 'MissingPluginException';
-}
+/// The kernel's transport recognition, applied ahead of the platform
+/// taxonomy: `SocketException`/`ClientException` are transient transport
+/// failures, and the platform mapper would classify them as non-retryable
+/// native errors ([zfaTransportErrorTypeNames] is their single definition).
+final ZfaFailureClassifier<AppFailure> _transportClassifier =
+    ZfaTransportFailureClassifier<AppFailure>(
+      (message) => AppFailure.network(message: message),
+    );
 
 /// Copies [value] into a string-keyed map, or answers null when it is not a
 /// map whose keys are all strings.
@@ -49,62 +36,54 @@ Map<String, Object?>? _stringKeyedMap(Object? value) {
 
 /// The shared channel envelope: every adapter platform call goes through
 /// [call] — success payloads decode to the returned map, native error
-/// payloads and thrown transport failures surface as typed [AppFailure]s,
-/// and a call past [timeout] surfaces as a retryable timeout.
+/// payloads surface as typed [AppFailure]s, a call past [timeout] surfaces as
+/// a retryable timeout, and the caller's [ZfaContext] is enforced on both
+/// sides of the call by the kernel's [ZfaPlatformCallGuard]
+/// (zuraffa_core#362).
 class TesseractPlatformEnvelope {
   final ChannelInvoke invoke;
   final Duration timeout;
   final AppFailureMapper? mapNativeError;
+  final ZfaPlatformCallGuard guard;
 
   const TesseractPlatformEnvelope({
     required this.invoke,
     this.mapNativeError,
     this.timeout = const Duration(seconds: 30),
+    this.guard = const ZfaPlatformCallGuard(),
   });
 
+  /// Invokes [invoke] under [context].
+  ///
+  /// The guard checks [context] BEFORE the call (a cancelled or expired call
+  /// never reaches the platform), bounds the await by the context's deadline,
+  /// checks it AFTER the call (a value that arrived after a cancel is
+  /// discarded in favour of the abort failure), and maps every thrown error
+  /// through the kernel's [ZfaPlatformFailureMapper] taxonomy.
   Future<Result<Map<String, Object?>?, AppFailure>> call(
     String method,
-    Map<String, Object?> args,
-  ) async {
-    Object? raw;
-    try {
-      raw = await Future.sync(
-        () => invoke(method, args),
-      ).timeout(timeout, onTimeout: () => throw const _EnvelopeTimeout());
-    } on _EnvelopeTimeout {
-      return Result.err(
-        AppFailure.timeout(
+    Map<String, Object?> args, {
+    required ZfaContext context,
+  }) async {
+    final guarded = await guard.run<Object?>(
+      () => _invokeClassified(method, args).timeout(
+        timeout,
+        // The mapper returns an existing AppFailure unchanged, so the
+        // envelope's own timeout keeps its adapter code instead of degrading
+        // to the kernel's bare TimeoutException taxonomy.
+        onTimeout: () => throw AppFailure.timeout(
           message: 'The platform call "$method" exceeded the timeout window.',
           code: 'timeout',
         ),
-      );
-    } catch (e, stackTrace) {
-      developer.log(
-        'The platform call "$method" failed',
-        name: 'zuraffa_tesseract_platform',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      // Only a transport failure is retryable. A deterministic programming
-      // error (StateError, TypeError, an assertion) must not reach the caller
-      // as a retryable network failure, or a caller that retries on
-      // `isRetryable` loops forever.
-      if (_isTransportError(e)) {
-        return Result.err(
-          AppFailure.network(
-            message: 'The platform call "$method" failed: $e',
-            code: 'channel_error',
-            reason: NetworkFailureReason.unknown,
-            vendorCode: e.runtimeType.toString(),
-          ),
-        );
-      }
-      return Result.err(
-        AppFailure.unexpected(
-          message: 'The platform call "$method" failed: $e',
-          code: 'channel_error',
-        ),
-      );
+      ),
+      context: context,
+    );
+    final Object? raw;
+    switch (guarded) {
+      case Ok(:final value):
+        raw = value;
+      case Err(:final failure):
+        return Result.err(failure);
     }
     if (raw == null) return const Ok<Map<String, Object?>?, AppFailure>(null);
     final result = _stringKeyedMap(raw);
@@ -149,5 +128,23 @@ class TesseractPlatformEnvelope {
       );
     }
     return Ok<Map<String, Object?>?, AppFailure>(result);
+  }
+
+  /// Invokes the transport, normalizing a thrown transport error into its
+  /// retryable [AppFailure] before the platform mapper sees it.
+  ///
+  /// The mapper is total, so anything this does not classify still reaches
+  /// [ZfaPlatformFailureMapper] unchanged.
+  Future<Object?> _invokeClassified(
+    String method,
+    Map<String, Object?> args,
+  ) async {
+    try {
+      return await invoke(method, args);
+    } on Object catch (error, stackTrace) {
+      final classified = _transportClassifier.classify(error, stackTrace);
+      if (classified != null) throw classified;
+      rethrow;
+    }
   }
 }

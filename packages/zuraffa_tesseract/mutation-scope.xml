@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The 100% mutation gate's sweep config for this package.
+     Every hand-written lib source is in scope; generated parts are excluded
+     by the gate itself. Run through scripts/mutation_gate.sh. -->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/tesseract_engine.dart</file>
+    <file>lib/src/tesseract_failure.dart</file>
+    <file>lib/src/tesseract_model.dart</file>
+    <file>lib/src/tesseract_module.dart</file>
+    <file>lib/src/tesseract_port.dart</file>
+    <file>lib/src/tesseract_service.dart</file>
+    <file>lib/src/tesseract_value.dart</file>
+    <file>lib/zuraffa_tesseract.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">dart test -j 2 test</command>
+  </commands>
+</mutations>

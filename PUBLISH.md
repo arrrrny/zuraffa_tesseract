@@ -8,7 +8,7 @@
 - **Packages** (in publish order — the app package first; the platform core
   and the federated adapters declare their in-family dependencies hosted):
 1. `zuraffa_tesseract`
-2. `zuraffa_tesseract_platform`
+2. `zuraffa_tesseract_platform_interface`
 3. `zuraffa_tesseract_darwin`
 4. `zuraffa_tesseract_android`
 5. `zuraffa_tesseract_web`
@@ -48,7 +48,7 @@
 ---
 
 **Mono version policy:** every package in the zuraffa fleet shares one version
-number, currently **7.4.2** (matching `zuraffa`, `zuraffa_ocr` and the rest of
+number, currently **8.0.0-dev.41** (matching `zuraffa`, `zuraffa_ocr` and the rest of
 the fleet). Bump the whole fleet with `../zuraffa/scripts/update_fleet.sh
 <version>`. Whenever a version is updated, the install guide in this repo's
 README.md MUST be updated to that release version in the same change — no old

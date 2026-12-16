@@ -33,7 +33,7 @@ void main() {
     });
 
     test('an empty result decodes as empty, not an error', () async {
-      final channel = WebTesseractChannel(invoke: (_, __) async => '');
+      final channel = WebTesseractChannel(invoke: (_, _) async => '');
       final port = WebTesseractPort(channel: channel);
 
       final result = await port.recognize(
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('a null payload decodes as empty, not a malformed response', () async {
-      final channel = WebTesseractChannel(invoke: (_, __) async => null);
+      final channel = WebTesseractChannel(invoke: (_, _) async => null);
       final port = WebTesseractPort(channel: channel);
 
       final result = await port.recognize(
@@ -64,7 +64,7 @@ void main() {
       () async {
         var calls = 0;
         final channel = WebTesseractChannel(
-          invoke: (_, __) async {
+          invoke: (_, _) async {
             calls++;
             return '';
           },
@@ -84,7 +84,7 @@ void main() {
 
     test('a non-string text payload is a typed malformed_value', () async {
       final channel = WebTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{'text': 42},
+        invoke: (_, _) async => <String, Object?>{'text': 42},
       );
       final port = WebTesseractPort(channel: channel);
 
@@ -99,7 +99,7 @@ void main() {
 
     test('native error payloads surface as typed failures', () async {
       final channel = WebTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'TESSDATA_NOT_FOUND',
@@ -122,7 +122,7 @@ void main() {
 
     test('a recoverable native code maps to a retryable failure', () async {
       final channel = WebTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           return <String, Object?>{
             'error': <String, Object?>{
               'code': 'OCR_TIMEOUT',
@@ -145,7 +145,7 @@ void main() {
 
     test('a recognition past the timeout is a recoverable timeout', () async {
       final channel = WebTesseractChannel(
-        invoke: (_, __) =>
+        invoke: (_, _) =>
             Future<String>.delayed(const Duration(seconds: 5), () => 'late'),
         timeout: const Duration(milliseconds: 50),
       );
@@ -164,7 +164,7 @@ void main() {
     test('vision is rejected before the transport is touched', () async {
       var calls = 0;
       final channel = WebTesseractChannel(
-        invoke: (_, __) async {
+        invoke: (_, _) async {
           calls++;
           return 'should not run';
         },
@@ -206,5 +206,41 @@ void main() {
 
       expect(seen, 'tesseract');
     });
+
+    test('a failing compute pool short-circuits recognize', () async {
+      var calls = 0;
+      final channel = WebTesseractChannel(
+        invoke: (_, _) async {
+          calls++;
+          return 'never';
+        },
+      );
+      final port = WebTesseractPort(
+        channel: channel,
+        computePool: _FailingPool(),
+      );
+
+      final result = await port.recognize(
+        modelId: 'eng',
+        request: const TesseractRequest(image: '/tmp/shot.png'),
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, 'pool_failed');
+      expect(calls, 0, reason: 'the channel is never reached');
+    });
   });
+}
+
+/// A compute pool that always fails, so `recognize`'s short-circuit is
+/// exercised before the channel is touched.
+class _FailingPool implements ZfaComputePool {
+  @override
+  Future<Result<O, AppFailure>> run<I, O>(
+    I input,
+    O Function(I) work, {
+    ZfaContext? context,
+  }) async => Err<O, AppFailure>(
+    AppFailure.unexpected(message: 'pool failed', code: 'pool_failed'),
+  );
 }

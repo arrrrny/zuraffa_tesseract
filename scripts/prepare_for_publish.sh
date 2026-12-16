@@ -26,11 +26,11 @@ echo -e "${GREEN}Created branch $BRANCH${NC}"
 # Bump every package version and align in-family constraints to ^VERSION.
 # -i.bak is the in-place form BSD and GNU sed both accept (bare -i '' is
 # macOS-only; GNU sed dies on it).
-for pkg in "zuraffa_tesseract" "zuraffa_tesseract_platform" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux"; do
+for pkg in "zuraffa_tesseract" "zuraffa_tesseract_platform_interface" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux"; do
     pubspec="packages/$pkg/pubspec.yaml"
     sed -i.bak -E "s/^version: .*/version: $VERSION/" "$pubspec" && rm -f "$pubspec.bak"
     sed -i.bak -E "/^( *zuraffa_tesseract: \^)/s|.*|  zuraffa_tesseract: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
-    sed -i.bak -E "/^( *zuraffa_tesseract_platform: \^)/s|.*|  zuraffa_tesseract_platform: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
+    sed -i.bak -E "/^( *zuraffa_tesseract_platform_interface: \^)/s|.*|  zuraffa_tesseract_platform_interface: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
     sed -i.bak -E "/^( *zuraffa_tesseract_darwin: \^)/s|.*|  zuraffa_tesseract_darwin: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
     sed -i.bak -E "/^( *zuraffa_tesseract_android: \^)/s|.*|  zuraffa_tesseract_android: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
     sed -i.bak -E "/^( *zuraffa_tesseract_web: \^)/s|.*|  zuraffa_tesseract_web: ^$VERSION|" "$pubspec" && rm -f "$pubspec.bak"
@@ -49,7 +49,7 @@ if [ -z "$ENTRY" ]; then
 
 - $LAST_SUBJECT"
 fi
-for pkg in "zuraffa_tesseract" "zuraffa_tesseract_platform" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux"; do
+for pkg in "zuraffa_tesseract" "zuraffa_tesseract_platform_interface" "zuraffa_tesseract_darwin" "zuraffa_tesseract_android" "zuraffa_tesseract_web" "zuraffa_tesseract_linux"; do
     f="packages/$pkg/CHANGELOG.md"
     # Seed the file first: `cat - "$f"` exits non-zero when the package has no
     # changelog yet, which used to short-circuit the `&& mv` and leave only a

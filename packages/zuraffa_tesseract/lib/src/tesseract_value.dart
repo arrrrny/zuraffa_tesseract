@@ -20,8 +20,9 @@ class TesseractText {
   /// Null decodes as the empty result; anything that is not a string is a
   /// typed `malformed_value` failure rather than an exception.
   static Result<TesseractText, AppFailure> decode(Object? raw) {
-    if (raw == null)
+    if (raw == null) {
       return const Ok<TesseractText, AppFailure>(TesseractText(''));
+    }
     if (raw is String) return Ok<TesseractText, AppFailure>(TesseractText(raw));
     return Err<TesseractText, AppFailure>(
       tesseractAppFailure(

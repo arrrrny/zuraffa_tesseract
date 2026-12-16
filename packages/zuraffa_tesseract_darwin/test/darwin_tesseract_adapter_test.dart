@@ -13,7 +13,7 @@ void main() {
   group('DarwinTesseractAdapter', () {
     test('isSupported decodes the native payload', () async {
       final channel = DarwinTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{'supported': true},
+        invoke: (_, _) async => <String, Object?>{'supported': true},
       );
       final port = DarwinTesseractPort(channel: channel);
 
@@ -45,7 +45,7 @@ void main() {
 
     test('a null text payload decodes as empty, not an error', () async {
       final channel = DarwinTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{},
+        invoke: (_, _) async => <String, Object?>{},
       );
       final port = DarwinTesseractPort(channel: channel);
 
@@ -63,7 +63,7 @@ void main() {
       () async {
         var calls = 0;
         final channel = DarwinTesseractChannel(
-          invoke: (_, __) async {
+          invoke: (_, _) async {
             calls++;
             return <String, Object?>{};
           },
@@ -83,7 +83,7 @@ void main() {
 
     test('native error payloads surface as typed failures', () async {
       final channel = DarwinTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{
             'code': 'TESSDATA_NOT_FOUND',
             'message': 'no eng.traineddata',
@@ -104,7 +104,7 @@ void main() {
 
     test('a recoverable native code maps to a retryable failure', () async {
       final channel = DarwinTesseractChannel(
-        invoke: (_, __) async => <String, Object?>{
+        invoke: (_, _) async => <String, Object?>{
           'error': <String, Object?>{'code': 'OCR_TIMEOUT', 'message': 'slow'},
         },
       );
@@ -122,7 +122,7 @@ void main() {
 
     test('a recognition past the timeout is a recoverable timeout', () async {
       final channel = DarwinTesseractChannel(
-        invoke: (_, __) => Future<Object?>.delayed(
+        invoke: (_, _) => Future<Object?>.delayed(
           const Duration(seconds: 5),
           () => <String, Object?>{'text': 'late'},
         ),
@@ -139,5 +139,41 @@ void main() {
       expect(result.errorOrNull, isA<TimeoutFailure>());
       expect(result.errorOrNull?.code, 'timeout');
     });
+
+    test('a failing compute pool short-circuits recognize', () async {
+      var calls = 0;
+      final channel = DarwinTesseractChannel(
+        invoke: (_, _) async {
+          calls++;
+          return <String, Object?>{};
+        },
+      );
+      final port = DarwinTesseractPort(
+        channel: channel,
+        computePool: _FailingPool(),
+      );
+
+      final result = await port.recognize(
+        modelId: 'eng',
+        request: const TesseractRequest(image: '/tmp/shot.png'),
+        context: context,
+      );
+
+      expect(result.errorOrNull?.code, 'pool_failed');
+      expect(calls, 0, reason: 'the channel is never reached');
+    });
   });
+}
+
+/// A compute pool that always fails, so `recognize`'s short-circuit is
+/// exercised before the channel is touched.
+class _FailingPool implements ZfaComputePool {
+  @override
+  Future<Result<O, AppFailure>> run<I, O>(
+    I input,
+    O Function(I) work, {
+    ZfaContext? context,
+  }) async => Err<O, AppFailure>(
+    AppFailure.unexpected(message: 'pool failed', code: 'pool_failed'),
+  );
 }

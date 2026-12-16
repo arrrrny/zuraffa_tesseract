@@ -1,6 +1,6 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform/zuraffa_tesseract_platform.dart';
+import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 /// The Android channel: the shared [TesseractPlatformEnvelope] machinery.
 ///
@@ -16,12 +16,13 @@ class AndroidTesseractChannel {
     this.timeout = const Duration(seconds: 30),
   });
 
-  /// Recognizes [args] and returns the extracted text, or null when the
-  /// engine produced nothing.
+  /// Recognizes [args] under [context] and returns the extracted text, or null
+  /// when the engine produced nothing.
   Future<Result<String?, AppFailure>> callText(
     String method,
-    Map<String, Object?> args,
-  ) async {
+    Map<String, Object?> args, {
+    required ZfaContext context,
+  }) async {
     final result = await TesseractPlatformEnvelope(
       invoke: (String m, Map<String, Object?> a) async {
         final Object? raw = await invoke(m, a);
@@ -30,7 +31,7 @@ class AndroidTesseractChannel {
         return raw;
       },
       timeout: timeout,
-    ).call(method, args);
+    ).call(method, args, context: context);
     return result.flatMap((payload) {
       final raw = payload?['text'];
       if (raw == null) return const Ok<String?, AppFailure>(null);

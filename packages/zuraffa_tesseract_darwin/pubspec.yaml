@@ -3,7 +3,7 @@ description: >-
   Tesseract OCR adapter for iOS and macOS: bridges zuraffa_tesseract to the
   tesseract_ocr Darwin plugin (SwiftyTesseract 4.0.1+ via SPM) over a typed
   method channel.
-version: 8.0.0-dev.41
+version: 8.0.0-dev.49
 homepage: https://zuraffa.com
 
 resolution: workspace

@@ -2,7 +2,7 @@ name: zuraffa_tesseract
 description: >-
   Typed Tesseract OCR for the Zuraffa ecosystem: a pure-Dart port, a model
   lifecycle facade, and typed failures behind an injected platform channel.
-version: 8.0.0-dev.41
+version: 8.0.0-dev.49
 homepage: https://zuraffa.com
 
 resolution: workspace

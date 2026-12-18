@@ -19,8 +19,8 @@ dependencies:
   # this plugin; the adapter's MethodChannel('tesseract_ocr') talks to it.
   tesseract_ocr: ^0.6.0
   zuraffa_core: ^8.0.0-dev.41
-  zuraffa_tesseract: ^8.0.0-dev.41
-  zuraffa_tesseract_platform_interface: ^8.0.0-dev.41
+  zuraffa_tesseract: ^8.0.0-dev.49
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.49
 
 dev_dependencies:
   flutter_test:

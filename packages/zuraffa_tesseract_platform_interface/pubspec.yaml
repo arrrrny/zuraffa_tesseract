@@ -4,7 +4,7 @@ description: >-
   the ZfaContext-guarded channel envelope, the traineddata model store, and
   the model lifecycle mixin. The capability port and its value types stay in
   zuraffa_tesseract by design (see README).
-version: 8.0.0-dev.49
+version: 8.0.0-dev.51
 homepage: https://zuraffa.com
 
 resolution: workspace

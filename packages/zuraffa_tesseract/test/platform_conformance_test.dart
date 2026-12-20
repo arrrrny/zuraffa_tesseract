@@ -15,11 +15,13 @@ class _TesseractConformanceSubject implements ZfaPlatformConformanceSubject {
 
   final _ConformancePort _port;
 
+  late final ZfaModule _module = TesseractModule(port: _port);
+
   @override
   String get name => 'zuraffa_tesseract';
 
   @override
-  ZfaModule get module => TesseractModule(port: _port);
+  ZfaModule get module => _module;
 
   @override
   ZfaContext liveContext() => ZfaContext.root();
@@ -50,7 +52,7 @@ class _TesseractConformanceSubject implements ZfaPlatformConformanceSubject {
   ZfaPlatformPort? registerWith() => _port;
 
   @override
-  int get liveResourceCount => 0;
+  int get liveResourceCount => _port.modelStore.length;
 }
 
 /// A concrete port: the lifecycle mixin's minimum plus the channel members.

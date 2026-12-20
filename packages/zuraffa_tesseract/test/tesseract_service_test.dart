@@ -6,7 +6,7 @@ import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 
 /// A fake port: records calls and replays canned answers, so the facade's
 /// lifecycle rules are tested without a platform.
-class _FakePort implements TesseractPort {
+class _FakePort extends TesseractPort {
   @override
   Future<void> dispose() async {}
 
@@ -79,6 +79,32 @@ void main() {
   final context = ZfaContext.root();
 
   group('TesseractService', () {
+    test('loadedModels is a context-aware Result boundary', () async {
+      final service = TesseractService(port: _FakePort());
+
+      final empty = await service.loadedModels(context);
+
+      expect(empty.isOk, isTrue);
+      expect(empty.valueOrNull, isEmpty);
+
+      await service.loadModel(id: 'eng', bytes: Uint8List(1), context: context);
+
+      final loaded = await service.loadedModels(context);
+      expect(loaded.valueOrNull, <String>{'eng'});
+    });
+
+    test('loadedModels answers the context abort before reading', () async {
+      final service = TesseractService(port: _FakePort());
+      final cancellation = CancellationToken();
+      final cancelled = ZfaContext.root(cancellation: cancellation);
+      cancellation.cancel();
+      await service.loadModel(id: 'eng', bytes: Uint8List(1), context: context);
+
+      final result = await service.loadedModels(cancelled);
+
+      expect(result.errorOrNull, isA<CancelledFailure>());
+    });
+
     test('supported delegates to the port', () async {
       final service = TesseractService(port: _FakePort(supported: false));
       final result = await service.supported(context);
@@ -97,7 +123,9 @@ void main() {
 
       expect(model.valueOrNull?.id, 'eng');
       expect(model.valueOrNull?.byteLength, 4);
-      expect(service.loadedModels, <String>{'eng'});
+      expect((await service.loadedModels(context)).valueOrNull, <String>{
+        'eng',
+      });
       expect(port.loadCalls, 1);
 
       final doubleLoad = await service.loadModel(
@@ -153,7 +181,7 @@ void main() {
       final unloaded = await service.unloadModel(id: 'eng', context: context);
 
       expect(unloaded.isOk, isTrue);
-      expect(service.loadedModels, isEmpty);
+      expect((await service.loadedModels(context)).valueOrNull, isEmpty);
       expect(port.unloadCalls, 1);
 
       await service.loadModel(id: 'eng', bytes: Uint8List(1), context: context);
@@ -167,7 +195,7 @@ void main() {
       final result = await service.unloadModel(id: 'eng', context: context);
 
       expect(result.errorOrNull?.code, 'unload_failed');
-      expect(service.loadedModels, <String>{
+      expect((await service.loadedModels(context)).valueOrNull, <String>{
         'eng',
       }, reason: 'the registry only drops an id the port actually released');
     });
@@ -227,13 +255,13 @@ void main() {
       );
 
       expect(result.errorOrNull?.code, 'load_failed');
-      expect(service.loadedModels, isEmpty);
+      expect((await service.loadedModels(context)).valueOrNull, isEmpty);
     });
 
     test('TesseractText decodes null as empty and rejects non-strings', () {
-      expect(TesseractText.decode(null).valueOrNull?.isEmpty, isTrue);
-      expect(TesseractText.decode('hello').valueOrNull?.text, 'hello');
-      expect(TesseractText.decode(42).errorOrNull?.code, 'malformed_value');
+      expect(TesseractTextOps.decode(null).valueOrNull?.isEmpty, isTrue);
+      expect(TesseractTextOps.decode('hello').valueOrNull?.text, 'hello');
+      expect(TesseractTextOps.decode(42).errorOrNull?.code, 'malformed_value');
     });
   });
 

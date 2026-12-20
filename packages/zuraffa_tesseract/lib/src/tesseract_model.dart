@@ -1,30 +1,36 @@
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+
 import 'tesseract_engine.dart';
+
+part 'tesseract_model.zorphy.dart';
 
 /// A Tesseract language model loaded into the engine, bound to [id] until
 /// unloaded. Immutable value object — the service owns the registry.
-class TesseractModel {
+@ZorphyValue()
+class $TesseractModel {
+  const $TesseractModel({required this.id, required this.byteLength});
+
   final String id;
+
   final int byteLength;
-
-  const TesseractModel({required this.id, required this.byteLength});
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TesseractModel &&
-          id == other.id &&
-          byteLength == other.byteLength;
-
-  @override
-  int get hashCode => id.hashCode ^ byteLength.hashCode;
-
-  @override
-  String toString() => 'TesseractModel($id, $byteLength bytes)';
 }
 
 /// A single OCR request: the image to read plus the recognition settings
 /// that apply to it.
-class TesseractRequest {
+///
+/// The archetype carries the data; [TesseractRequestOps] carries the behavior
+/// (the channel encoding and the Vision check), because Zorphy generates data
+/// members only.
+@ZorphyValue()
+class $TesseractRequest {
+  const $TesseractRequest({
+    required this.image,
+    this.language = 'eng',
+    this.engine = TesseractEngine.defaultEngine,
+    this.options = const <String, String>{},
+    this.tessDataPath,
+  });
+
   /// A file path, `blob:`/`data:`/`http(s)` URL (web), or any string the
   /// platform adapter can resolve to image bytes.
   final String image;
@@ -44,15 +50,10 @@ class TesseractRequest {
   /// Directory holding the `.traineddata` files. Null lets the adapter
   /// resolve its platform default (bundled assets, system tessdata).
   final String? tessDataPath;
+}
 
-  const TesseractRequest({
-    required this.image,
-    this.language = 'eng',
-    this.engine = TesseractEngine.defaultEngine,
-    this.options = const <String, String>{},
-    this.tessDataPath,
-  });
-
+/// The behavior of a [TesseractRequest] the archetype does not carry.
+extension TesseractRequestOps on TesseractRequest {
   /// Whether this request asks for Apple Vision.
   bool get usesVision => engine == TesseractEngine.vision;
 
@@ -67,10 +68,4 @@ class TesseractRequest {
     if (tessDataPath != null) 'tessData': tessDataPath,
     if (options.isNotEmpty) 'options': options,
   };
-
-  @override
-  String toString() =>
-      'TesseractRequest($image, '
-      'engine: ${engine.wireValue}, lang: $language, '
-      '${options.length} options)';
 }

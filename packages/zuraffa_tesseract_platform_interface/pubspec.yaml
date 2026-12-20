@@ -1,9 +1,9 @@
 name: zuraffa_tesseract_platform_interface
 description: >-
-  Shared adapter-helper library for the zuraffa_tesseract platform adapters:
-  the ZfaContext-guarded channel envelope, the traineddata model store, and
-  the model lifecycle mixin. The capability port and its value types stay in
-  zuraffa_tesseract by design (see README).
+  The kernel-facing contract of the zuraffa_tesseract federated plugin: the
+  TesseractPlatformPort seam (a ZfaPlatformPort with a verifyToken contract
+  check). It depends on zuraffa_core alone; the domain port and OCR types live
+  in the app-facing zuraffa_tesseract package, which implements it.
 version: 8.0.0-dev.51
 homepage: https://zuraffa.com
 
@@ -14,7 +14,6 @@ environment:
 
 dependencies:
   zuraffa_core: ^8.0.0-dev.51
-  zuraffa_tesseract: ^8.0.0-dev.51
 
 dev_dependencies:
   lints: ^6.1.0

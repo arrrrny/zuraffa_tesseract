@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
+import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 
 void main() {
   group('TesseractPlatformEnvelope under ZfaContext', () {

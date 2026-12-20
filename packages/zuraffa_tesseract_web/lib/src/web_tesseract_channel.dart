@@ -1,6 +1,5 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 /// The web channel: the shared [TesseractPlatformEnvelope] machinery.
 ///
@@ -37,7 +36,7 @@ class WebTesseractChannel {
       if (raw == null) return const Ok<String?, AppFailure>(null);
       // A non-string `text` is a typed `malformed_value` failure, never a raw
       // TypeError escaping the boundary.
-      return TesseractText.decode(raw).map((text) => text.text);
+      return TesseractTextOps.decode(raw).map((text) => text.text);
     });
   }
 }

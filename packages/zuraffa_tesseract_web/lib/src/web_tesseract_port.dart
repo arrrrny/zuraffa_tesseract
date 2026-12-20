@@ -1,6 +1,5 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 import 'web_tesseract_channel.dart';
 
@@ -14,7 +13,7 @@ import 'web_tesseract_channel.dart';
 /// Recognition runs through a [ZfaComputePool]: the pure request encoding and
 /// payload decoding are offloaded, while the JS interop call itself is
 /// context-guarded at the platform boundary.
-class WebTesseractPort with TesseractModelLifecycle {
+class WebTesseractPort extends TesseractPort with TesseractModelLifecycle {
   final WebTesseractChannel channel;
 
   @override

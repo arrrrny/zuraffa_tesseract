@@ -1,0 +1,25 @@
+# The mutation gate (zuraffa_codegen#751): the fleet's reusable diff sweep,
+# scoped to the changed files of this PR across every workspace member.
+name: Mutation
+
+on:
+  pull_request:
+
+# Least privilege: the gate reads the checkout, sweeps it and uploads its own
+# report; it never writes to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Mutation gate
+    uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@dc053b07798d06e69983e57ddba59877a86eeeb0
+    with:
+      mode: diff
+      auto-scope: true
+      auto-workspace: true
+      min-kill-rate: 100

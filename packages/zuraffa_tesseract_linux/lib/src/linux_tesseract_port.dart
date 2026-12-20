@@ -1,6 +1,5 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 import 'linux_tesseract_channel.dart';
 
@@ -15,7 +14,7 @@ import 'linux_tesseract_channel.dart';
 /// Recognition runs through a [ZfaComputePool]: the pure request encoding and
 /// payload decoding are offloaded, while the channel call itself is context-
 /// guarded at the platform boundary.
-class LinuxTesseractPort with TesseractModelLifecycle {
+class LinuxTesseractPort extends TesseractPort with TesseractModelLifecycle {
   final LinuxTesseractChannel channel;
 
   @override
@@ -64,7 +63,7 @@ class LinuxTesseractPort with TesseractModelLifecycle {
     final decoded = await computePool
         .run<Object?, Result<TesseractText, AppFailure>>(
           result.valueOrNull?['text'],
-          TesseractText.decode,
+          TesseractTextOps.decode,
           context: context,
         );
     return decoded.flatMap((inner) => inner);

@@ -18,8 +18,8 @@ own, so their pubspecs no longer declare plugin classes nothing implements.
 
 | Package | Role | Status |
 |---|---|---|
-| `zuraffa_tesseract` | Pure-Dart port, facade, typed failures, `TesseractModule` | ✅ |
-| `zuraffa_tesseract_platform_interface` | Shared adapter helpers: channel envelope (`ZfaContext` guard, error taxonomy), traineddata store, model-lifecycle mixin | ✅ |
+| `zuraffa_tesseract` | Pure-Dart port, facade, typed failures, `TesseractModule`; owns the channel envelope, traineddata store and model-lifecycle mixin | ✅ |
+| `zuraffa_tesseract_platform_interface` | Kernel-facing contract: `TesseractPlatformPort` (a `ZfaPlatformPort` with `verifyToken()`); depends on `zuraffa_core` only | ✅ |
 | `zuraffa_tesseract_darwin` | iOS + macOS adapter (SwiftyTesseract 4.0.1+ via SPM) | ✅ |
 | `zuraffa_tesseract_android` | Android adapter (Tesseract4Android) | ✅ |
 | `zuraffa_tesseract_web` | Web adapter (tesseract.js WebAssembly) | ✅ |
@@ -49,9 +49,18 @@ abstract class TesseractPort {
 ```
 
 Every method takes the ambient `ZfaContext` and answers a typed `Result`:
-a raw exception never crosses the boundary. The port is a `ZfaPlatformPort`:
-`TesseractModule.stop()` disposes it, which releases native handles and the
-persisted traineddata.
+a raw exception never crosses the boundary. The port implements
+`TesseractPlatformPort` from `zuraffa_tesseract_platform_interface` (a
+`ZfaPlatformPort` whose `verifyToken()` names the contract it was built
+against), and `TesseractModule.stop()` disposes it, which releases native
+handles and the persisted traineddata.
+
+`TesseractRequest` (the OCR config) and `TesseractText` (the OCR result) are
+`@ZorphyValue()` archetypes: their data, wire codecs and descriptors are
+generated into `*.zorphy.dart`, and behavior Zorphy does not generate
+(`encode`, `usesVision`, `isEmpty`, `decode`) lives in the
+`TesseractRequestOps` / `TesseractTextOps` extensions. Regenerate with
+`dart run build_runner build`; never edit a `.zorphy.dart` by hand.
 
 `TesseractRequest` carries the image reference (a path, or a
 `blob:`/`data:`/`http(s)` URL on web), the language codes (`eng`, `eng+tur`),
@@ -129,9 +138,12 @@ Concurrency is capped at 2 — this repo is developed on the shared pool host.
 
 The repo gates are `dart format --set-exit-if-changed .`,
 `dart analyze --fatal-infos`, the `api.txt` goldens
-(`dart run api_summary -p packages/<name> -c`), the mutation gate
-(`scripts/mutation_gate.sh <package> --run`), and the launch CI in
-`.github/workflows/ci.yml`.
+(`dart run api_summary -p packages/<name> -c`), `zfa proof check` at the
+workspace root and in every member, `zci manifest-check --profile
+federated-plugin`, and `./scripts/local_ci.sh` (the local replay of the launch
+CI in `.github/workflows/ci.yml`, a SHA-pinned caller of
+`arrrrny/zuraffa_ci`'s reusable federated-plugin workflow; the mutation gate is
+`.github/workflows/mutation.yml`).
 
 ## License
 

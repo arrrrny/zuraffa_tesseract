@@ -29,7 +29,7 @@ void main() {
 }
 
 /// A port that records how many times its platform lifecycle ran.
-class _DisposablePort implements TesseractPort {
+class _DisposablePort extends TesseractPort {
   int disposals = 0;
 
   @override

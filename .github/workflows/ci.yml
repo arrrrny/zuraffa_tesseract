@@ -1,11 +1,12 @@
+# The hardened launch CI (zuraffa_codegen#751): one SHA-pinned caller of the
+# fleet's reusable federated-plugin workflow, plus the boundary proof, the TDD
+# evidence audit and the coverage floor the v8 contract requires.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
 
-# Least privilege: this workflow only reads the checkout.
+# Least privilege: every job only reads the checkout.
 permissions:
   contents: read
 
@@ -14,84 +15,79 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  workspace:
-    name: Workspace gate
+  federated:
+    name: Federated plugin gate
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@1526f2dce32b7d796953df1b388d9a11b2a83244
+    with:
+      test-concurrency: 2
+
+  proof:
+    name: Boundary proof and TDD evidence
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
         with:
           channel: stable
       - name: Resolve
         run: flutter pub get
-      - name: Format
-        run: dart format --set-exit-if-changed .
-      - name: Analyze
-        run: dart analyze --fatal-infos
-      - name: Test the pure-Dart packages
-        run: >-
-          dart test -j 2
-          packages/zuraffa_tesseract/test
-          packages/zuraffa_tesseract_platform_interface/test
-      - name: API golden
+      - name: Activate the codegen CLI
+        run: |
+          dart pub global activate zuraffa_codegen 8.0.0-dev.51
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: zfa proof check (workspace)
+        run: zfa proof check
+      - name: zfa proof check (every member)
         run: |
           set -euo pipefail
           for package in packages/*/; do
-            dart run api_summary -p "$package" -c
+            echo "::group::$package"
+            (cd "$package" && zfa proof check)
+            echo "::endgroup::"
           done
-      - name: Manifest
-        run: dart run zuraffa_ci:zci manifest-check --profile ecosystem-dart
+      - name: zfa tdd verify --branch
+        run: zfa tdd verify --branch --base "origin/${{ github.base_ref }}"
 
-  flutter:
-    name: Flutter adapter gate
+  coverage:
+    name: Coverage floor
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
         with:
           channel: stable
       - name: Resolve
         run: flutter pub get
-      - name: Analyze
-        run: flutter analyze
-      - name: Test the adapters
+      - name: Measure the app-facing package
+        # The floor is the measured Linux baseline (85.88%: 146/170 lines) with
+        # one point of headroom; generated `*.zorphy.dart` is excluded by the
+        # engine. The platform interface is declaration-only (ZfaPlatformPort
+        # and a token), so its coverage is vacuous.
         run: |
           set -euo pipefail
-          for package in zuraffa_tesseract_android zuraffa_tesseract_darwin zuraffa_tesseract_linux zuraffa_tesseract_web; do
-            flutter test --concurrency=2 "packages/$package/test"
-          done
+          cd packages/zuraffa_tesseract
+          dart run zuraffa_ci:zci coverage --min 85 --test-concurrency 2
 
   native:
     name: Native ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
         with:
           channel: stable
       - name: Resolve
         run: flutter pub get
-      - name: Test on the host platform
+      - name: Test the host-platform adapters
         shell: bash
         run: |
           set -euo pipefail
           for package in zuraffa_tesseract_android zuraffa_tesseract_darwin zuraffa_tesseract_linux zuraffa_tesseract_web; do
             flutter test --concurrency=2 "packages/$package/test"
           done
-
-  mutation:
-    name: Mutation gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          channel: stable
-      - name: Resolve
-        run: flutter pub get
-      - name: Mutation sweep of the platform contract
-        run: ./scripts/mutation_gate.sh packages/zuraffa_tesseract_platform_interface --run mutation-scope.xml

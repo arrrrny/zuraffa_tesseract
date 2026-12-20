@@ -1,6 +1,5 @@
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 import 'android_tesseract_channel.dart';
 
@@ -13,7 +12,7 @@ import 'android_tesseract_channel.dart';
 /// Recognition runs through a [ZfaComputePool]: the pure request encoding and
 /// payload decoding are offloaded, while the channel call itself is context-
 /// guarded at the platform boundary.
-class AndroidTesseractPort with TesseractModelLifecycle {
+class AndroidTesseractPort extends TesseractPort with TesseractModelLifecycle {
   final AndroidTesseractChannel channel;
 
   @override

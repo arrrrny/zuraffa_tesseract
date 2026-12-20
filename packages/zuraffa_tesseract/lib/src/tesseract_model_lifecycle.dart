@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
 
+import 'tesseract_failure.dart';
+import 'tesseract_model.dart';
 import 'tesseract_model_store.dart';
+import 'tesseract_port.dart';
 
 /// The traineddata lifecycle every platform adapter shares
 /// (zuraffa_tesseract#3).
@@ -17,7 +19,7 @@ import 'tesseract_model_store.dart';
 /// The adapter supplies [modelStore] and [computePool] and implements the
 /// channel-bound members ([TesseractPort.isSupported] and
 /// [TesseractPort.recognize]).
-mixin TesseractModelLifecycle implements TesseractPort {
+mixin TesseractModelLifecycle on TesseractPort {
   /// The traineddata this adapter persists between load and unload.
   TesseractModelStore get modelStore;
 

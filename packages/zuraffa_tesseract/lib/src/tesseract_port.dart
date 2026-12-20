@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
+import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 import 'tesseract_model.dart';
 import 'tesseract_value.dart';
@@ -12,11 +13,18 @@ import 'tesseract_value.dart';
 /// The transport is injected behind the adapter's channel, so tests run
 /// offline with fake channels.
 ///
-/// It is also a [ZfaPlatformPort]: an adapter holds native or JS resources and
-/// the learned traineddata, so it answers the kernel's one lifecycle member,
-/// [dispose], which `TesseractModule.stop()` drives (zuraffa_core#362).
-abstract class TesseractPort implements ZfaPlatformPort {
+/// It is also a [TesseractPlatformPort] (and therefore a [ZfaPlatformPort]):
+/// an adapter holds native or JS resources and the learned traineddata, so it
+/// answers the platform interface's contract token via [verifyToken] and the
+/// kernel's one lifecycle member, [dispose], which `TesseractModule.stop()`
+/// drives (zuraffa_core#362).
+abstract class TesseractPort implements TesseractPlatformPort {
   const TesseractPort();
+
+  /// This port was built against the app-facing contract, so it answers the
+  /// platform interface's current token.
+  @override
+  String verifyToken() => tesseractPlatformContractToken;
 
   /// Whether the host platform can run OCR at all.
   Future<Result<bool, AppFailure>> isSupported(ZfaContext context);

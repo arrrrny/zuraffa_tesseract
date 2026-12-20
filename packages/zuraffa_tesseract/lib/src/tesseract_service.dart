@@ -19,7 +19,17 @@ class TesseractService {
   TesseractService({required this.port});
 
   /// The models currently held by this service.
-  Set<String> get loadedModels => Set<String>.unmodifiable(_models.keys);
+  ///
+  /// A trusted-boundary read: it takes the ambient [context] last and answers
+  /// a typed [Result], so a cancelled context is a [CancelledFailure] instead
+  /// of a value read after the caller was torn down.
+  Future<Result<Set<String>, AppFailure>> loadedModels(
+    ZfaContext context,
+  ) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Result.err(abort);
+    return Ok<Set<String>, AppFailure>(Set<String>.unmodifiable(_models.keys));
+  }
 
   Future<Result<bool, AppFailure>> supported(ZfaContext context) =>
       port.isSupported(context);
@@ -87,7 +97,7 @@ class TesseractService {
 /// A port placeholder used when no platform adapter was injected: every
 /// operation surfaces the typed `port_not_wired` failure instead of a null
 /// dereference at resolve time.
-class UnwiredTesseractPort implements TesseractPort {
+class UnwiredTesseractPort extends TesseractPort {
   const UnwiredTesseractPort();
 
   /// Nothing to release: an unwired port holds no platform or model state.

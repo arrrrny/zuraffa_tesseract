@@ -11,11 +11,15 @@ environment:
   sdk: ^3.11.0
 
 dependencies:
+  zorphy_annotation: ^3.9.6
   zuraffa_core: ^8.0.0-dev.51
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.51
 
 dev_dependencies:
+  build_runner: ^2.17.2
   lints: ^6.1.0
   test: ^1.25.0
+  zorphy: ^3.9.6
 
 repository: https://github.com/arrrrny/zuraffa_tesseract
 issue_tracker: https://github.com/arrrrny/zuraffa_tesseract/issues
@@ -25,3 +29,21 @@ topics:
   - tesseract
   - zuraffa
   - clean-architecture
+
+# The federated endorsements (zuraffa_codegen#751): the app-facing package
+# names the implementation that serves each platform. The implementations
+# stay opt-in Flutter dependencies of the consuming app, so this package
+# remains pure Dart and its tests run under `dart test`.
+flutter:
+  plugin:
+    platforms:
+      android:
+        default_package: zuraffa_tesseract_android
+      ios:
+        default_package: zuraffa_tesseract_darwin
+      macos:
+        default_package: zuraffa_tesseract_darwin
+      linux:
+        default_package: zuraffa_tesseract_linux
+      web:
+        default_package: zuraffa_tesseract_web

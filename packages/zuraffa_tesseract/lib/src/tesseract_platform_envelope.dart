@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:zuraffa_core/zuraffa_core.dart';
-import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
+
+import 'tesseract_failure.dart';
 
 /// The injected transport seam: the consuming app (or native shell) supplies
 /// the actual channel call.

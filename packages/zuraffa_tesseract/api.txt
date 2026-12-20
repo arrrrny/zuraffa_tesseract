@@ -1,7 +1,22 @@
 environment:
   sdk: ^3.11.0
 package:zuraffa_tesseract/zuraffa_tesseract.dart:
+  tesseractPlatformContractToken (static const getter: String = 'zuraffa_tesseract.platform_interface.v1')
   tesseractAppFailure (function: AppFailure Function(String, String))
+  $TesseractModel (class extends Object):
+    new (const constructor: $TesseractModel Function({required int byteLength, required String id}))
+    byteLength (getter: int)
+    id (getter: String)
+  $TesseractRequest (class extends Object):
+    new (const constructor: $TesseractRequest Function({TesseractEngine engine = TesseractEngine.defaultEngine, required String image, String language = 'eng', Map<String, String> options = {}, String? tessDataPath}))
+    engine (getter: TesseractEngine)
+    image (getter: String)
+    language (getter: String)
+    options (getter: Map<String, String>)
+    tessDataPath (getter: String?)
+  $TesseractText (class extends Object):
+    new (const constructor: $TesseractText Function(String))
+    text (getter: String)
   TesseractEngine (enum):
     defaultEngine (enum constant: TesseractEngine)
     tesseract (enum constant: TesseractEngine)
@@ -10,62 +25,178 @@ package:zuraffa_tesseract/zuraffa_tesseract.dart:
     tryParse (static method: TesseractEngine? Function(Object?))
     wireValue (getter: String)
     toString (method: String Function())
-  TesseractModel (class extends Object):
+  TesseractModel (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    byteLengthPointer (static const getter: String = '/byteLength')
+    descriptor (static const getter: ZorphyValueDescriptor<TesseractModel>)
+    idPointer (static const getter: String = '/id')
+    lenses (static const getter: TesseractModelLenses = TesseractModelLenses())
+    fromJson (static method: ZorphyBoundaryResult<TesseractModel> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<TesseractModel> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<TesseractModel, Object?>? Function(String))
     new (const constructor: TesseractModel Function({required int byteLength, required String id}))
+    fromTrusted (const constructor: TesseractModel Function({required int byteLength, required String id}))
     byteLength (getter: int)
+    copyWith (getter: TesseractModelCopyWith)
     hashCode (getter: int)
     id (getter: String)
     == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
     toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  TesseractModelCopyWith (class extends Object, abstract, interface):
+    call (method: TesseractModel Function({int? byteLength, String? id}))
+  TesseractModelFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<TesseractModel, Object?>>)
+    byteLength (static const getter: ZorphyField<TesseractModel, int>)
+    id (static const getter: ZorphyField<TesseractModel, String>)
+  TesseractModelLenses (class extends Object, final):
+    new (const constructor: TesseractModelLenses Function())
+    byteLength (getter: ZorphyLens<TesseractModel, int>)
+    id (getter: ZorphyLens<TesseractModel, String>)
+  TesseractModelLifecycle (mixin on TesseractPort):
+    computePool (getter: ZfaComputePool)
+    modelStore (getter: TesseractModelStore)
+    dispose (method: Future<void> Function())
+    loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
+    unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
+  TesseractModelMockData (class extends Object):
+    list (static method: List<TesseractModel> Function({int count = 10}))
+    maybeSingle (static method: TesseractModel? Function({int depth = 0, int seed = 0}))
+    single (static method: TesseractModel Function({int depth = 0, int seed = 0}))
+  TesseractModelStore (class extends Object):
+    new (constructor: TesseractModelStore Function())
+    ids (getter: Iterable<String>)
+    length (getter: int)
+    [] (method: Uint8List? Function(String))
+    clear (method: void Function())
+    contains (method: bool Function(String))
+    release (method: Uint8List? Function(String))
+    retain (method: Uint8List Function(String, Uint8List))
+    retainOwned (method: Uint8List Function(String, Uint8List))
   TesseractModule (class extends ZfaModule):
     new (constructor: TesseractModule Function({TesseractPort? port}))
     id (getter: String)
     service (getter: TesseractService?)
     start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
     stop (method: Future<void> Function())
-  TesseractPort (class extends Object implements ZfaPlatformPort, abstract):
+  TesseractPlatformEnvelope (class extends Object):
+    new (const constructor: TesseractPlatformEnvelope Function({ZfaPlatformCallGuard guard = ZfaPlatformCallGuard(), required FutureOr<Object?> Function(String, Map<String, Object?>) invoke, AppFailure? Function(String, String)? mapNativeError, Duration timeout = Duration(seconds: 30)}))
+    guard (getter: ZfaPlatformCallGuard)
+    invoke (getter: FutureOr<Object?> Function(String, Map<String, Object?>))
+    mapNativeError (getter: AppFailure? Function(String, String)?)
+    timeout (getter: Duration)
+    call (method: Future<Result<Map<String, Object?>?, AppFailure>> Function(String, Map<String, Object?>, {required ZfaContext context}))
+  TesseractPlatformPort (class extends Object implements ZfaPlatformPort, abstract, interface):
+    verifyToken (method: String Function())
+  TesseractPort (class extends Object implements TesseractPlatformPort, abstract):
     new (const constructor: TesseractPort Function())
     isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
     loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
     recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
     unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
-  TesseractRequest (class extends Object):
+    verifyToken (method: String Function())
+  TesseractRequest (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<TesseractRequest>)
+    enginePointer (static const getter: String = '/engine')
+    imagePointer (static const getter: String = '/image')
+    languagePointer (static const getter: String = '/language')
+    lenses (static const getter: TesseractRequestLenses = TesseractRequestLenses())
+    optionsPointer (static const getter: String = '/options')
+    tessDataPathPointer (static const getter: String = '/tessDataPath')
+    fromJson (static method: ZorphyBoundaryResult<TesseractRequest> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<TesseractRequest> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<TesseractRequest, Object?>? Function(String))
     new (const constructor: TesseractRequest Function({TesseractEngine engine = TesseractEngine.defaultEngine, required String image, String language = 'eng', Map<String, String> options = {}, String? tessDataPath}))
+    fromTrusted (constructor: TesseractRequest Function({TesseractEngine engine = TesseractEngine.defaultEngine, required String image, String language = 'eng', Map<String, String> options = {}, String? tessDataPath}))
+    copyWith (getter: TesseractRequestCopyWith)
     engine (getter: TesseractEngine)
+    hashCode (getter: int)
     image (getter: String)
     language (getter: String)
     options (getter: Map<String, String>)
     tessDataPath (getter: String?)
-    usesVision (getter: bool)
-    encode (method: Map<String, Object?> Function())
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
     toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  TesseractRequestCopyWith (class extends Object, abstract, interface):
+    call (method: TesseractRequest Function({TesseractEngine? engine, String? image, String? language, Map<String, String>? options, String? tessDataPath}))
+  TesseractRequestFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<TesseractRequest, Object?>>)
+    engine (static const getter: ZorphyField<TesseractRequest, TesseractEngine>)
+    image (static const getter: ZorphyField<TesseractRequest, String>)
+    language (static const getter: ZorphyField<TesseractRequest, String>)
+    options (static const getter: ZorphyField<TesseractRequest, Map<String, String>>)
+    tessDataPath (static const getter: ZorphyField<TesseractRequest, String?>)
+  TesseractRequestLenses (class extends Object, final):
+    new (const constructor: TesseractRequestLenses Function())
+    engine (getter: ZorphyLens<TesseractRequest, TesseractEngine>)
+    image (getter: ZorphyLens<TesseractRequest, String>)
+    language (getter: ZorphyLens<TesseractRequest, String>)
+    options (getter: ZorphyLens<TesseractRequest, Map<String, String>>)
+    tessDataPath (getter: ZorphyLens<TesseractRequest, String?>)
+  TesseractRequestMockData (class extends Object):
+    list (static method: List<TesseractRequest> Function({int count = 10}))
+    maybeSingle (static method: TesseractRequest? Function({int depth = 0, int seed = 0}))
+    single (static method: TesseractRequest Function({int depth = 0, int seed = 0}))
   TesseractService (class extends Object):
     new (constructor: TesseractService Function({required TesseractPort port}))
-    loadedModels (getter: Set<String>)
     port (getter: TesseractPort)
     loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
+    loadedModels (method: Future<Result<Set<String>, AppFailure>> Function(ZfaContext))
     recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
     supported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
     unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
-  TesseractText (class extends Object):
-    decode (static method: Result<TesseractText, AppFailure> Function(Object?))
+  TesseractText (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<TesseractText>)
+    lenses (static const getter: TesseractTextLenses = TesseractTextLenses())
+    textPointer (static const getter: String = '/text')
+    fromJson (static method: ZorphyBoundaryResult<TesseractText> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<TesseractText> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<TesseractText, Object?>? Function(String))
     new (const constructor: TesseractText Function(String))
+    fromTrusted (const constructor: TesseractText Function({required String text}))
+    copyWith (getter: TesseractTextCopyWith)
     hashCode (getter: int)
-    isEmpty (getter: bool)
     text (getter: String)
     == (method: bool Function(Object))
-    encode (method: Object Function())
+    toJson (method: Map<String, dynamic> Function())
     toString (method: String Function())
-  UnwiredTesseractPort (class extends Object implements TesseractPort):
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  TesseractTextCopyWith (class extends Object, abstract, interface):
+    call (method: TesseractText Function({String? text}))
+  TesseractTextFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<TesseractText, Object?>>)
+    text (static const getter: ZorphyField<TesseractText, String>)
+  TesseractTextLenses (class extends Object, final):
+    new (const constructor: TesseractTextLenses Function())
+    text (getter: ZorphyLens<TesseractText, String>)
+  TesseractTextMockData (class extends Object):
+    list (static method: List<TesseractText> Function({int count = 10}))
+    maybeSingle (static method: TesseractText? Function({int depth = 0, int seed = 0}))
+    single (static method: TesseractText Function({int depth = 0, int seed = 0}))
+  UnwiredTesseractPort (class extends TesseractPort):
     new (const constructor: UnwiredTesseractPort Function())
     dispose (method: Future<void> Function())
     isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
     loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
     recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
     unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
+  TesseractRequestOps (extension on TesseractRequest):
+    usesVision (getter: bool)
+    encode (method: Map<String, Object?> Function())
+  TesseractTextOps (extension on TesseractText):
+    decode (static method: Result<TesseractText, AppFailure> Function(Object?))
+    isEmpty (getter: bool)
+    encode (method: Object Function())
+  AppFailureMapper (type alias for AppFailure? Function(String, String))
+  ChannelInvoke (type alias for FutureOr<Object?> Function(String, Map<String, Object?>))
 dart:async:
   Future (referenced)
+  FutureOr (referenced)
 dart:core:
+  Duration (referenced)
+  Iterable (referenced)
   List (referenced)
   Map (referenced)
   Object (referenced)
@@ -75,13 +206,33 @@ dart:core:
   int (referenced)
 dart:typed_data:
   Uint8List (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.41):
+package:zorphy_annotation/src/archetype_bases.dart (^3.9.6):
+  ZorphyBoundedWireEncodable (referenced)
+  ZorphyValueBase (referenced)
+package:zorphy_annotation/src/boundary.dart (^3.9.6):
+  ZorphyBoundaryResult (referenced)
+package:zorphy_annotation/src/lens.dart (^3.9.6):
+  ZorphyLens (referenced)
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.9.6):
+  ZorphyValueDescriptor (referenced)
+package:zorphy_annotation/src/zorphy_field.dart (^3.9.6):
+  ZorphyField (referenced)
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.6):
+  ZorphyWireMode (referenced)
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.51):
   ZfaModule (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.41):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.51):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.41):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.51):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.51):
   Result (referenced)
-package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.41):
+package:zuraffa_core/src/runtime/platform/zfa_platform_call_guard.dart (^8.0.0-dev.51):
+  ZfaPlatformCallGuard (referenced)
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.51):
   ZfaPlatformPort (referenced)
+package:zuraffa_core/src/runtime/service/zfa_compute_pool.dart (^8.0.0-dev.51):
+  ZfaComputePool (referenced)
+package:zuraffa_tesseract_platform_interface/src/tesseract_platform_port.dart (^8.0.0-dev.51):
+  tesseractPlatformContractToken (see above)
+  TesseractPlatformPort (see above)

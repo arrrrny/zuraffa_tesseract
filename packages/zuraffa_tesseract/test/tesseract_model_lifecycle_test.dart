@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
 import 'package:zuraffa_tesseract/zuraffa_tesseract.dart';
-import 'package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart';
 
 void main() {
   group('TesseractModelLifecycle', () {
@@ -142,7 +141,7 @@ class _LatePool implements ZfaComputePool {
 }
 
 /// The smallest adapter: the lifecycle mixin plus the channel-bound members.
-class _Adapter with TesseractModelLifecycle {
+class _Adapter extends TesseractPort with TesseractModelLifecycle {
   @override
   final TesseractModelStore modelStore = TesseractModelStore();
 

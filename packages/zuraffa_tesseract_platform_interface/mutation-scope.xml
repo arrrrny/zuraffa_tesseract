@@ -4,10 +4,7 @@
      by the gate itself. Run through scripts/mutation_gate.sh. -->
 <mutations version="1.2">
   <files>
-    <file>lib/src/tesseract_model_lifecycle.dart</file>
-    <file>lib/src/tesseract_model_store.dart</file>
-    <file>lib/src/tesseract_platform_envelope.dart</file>
-    <file>lib/src/tesseract_platform_registry.dart</file>
+    <file>lib/src/tesseract_platform_port.dart</file>
     <file>lib/zuraffa_tesseract_platform_interface.dart</file>
   </files>
   <commands>

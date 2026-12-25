@@ -7,7 +7,10 @@
     <file>lib/src/tesseract_engine.dart</file>
     <file>lib/src/tesseract_failure.dart</file>
     <file>lib/src/tesseract_model.dart</file>
+    <file>lib/src/tesseract_model_lifecycle.dart</file>
+    <file>lib/src/tesseract_model_store.dart</file>
     <file>lib/src/tesseract_module.dart</file>
+    <file>lib/src/tesseract_platform_envelope.dart</file>
     <file>lib/src/tesseract_port.dart</file>
     <file>lib/src/tesseract_service.dart</file>
     <file>lib/src/tesseract_value.dart</file>

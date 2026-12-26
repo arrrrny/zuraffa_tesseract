@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml — the workspace's declarative mutation scope (issue #9).
+
+  One manifest for the whole Flutter workspace. Every hand-written source under
+  packages/*/lib — lib/src recursively plus the lib/<name>.dart barrels the
+  per-package scopes include — is listed once, and the <package> routing table
+  sends each path to the package that owns it and the test command its mutants
+  run against.
+
+  Generated outputs (*.zorphy.dart, *.g.dart, *.zfa.dart, *.g.theme.dart) are NOT
+  listed: the gate excludes generated output by default (includeGenerated is
+  false) and those files are covered by emitted contract suites, not mutation.
+  They are excluded explicitly by absence here and enforced by
+  test/mutation_scope_inventory_test.dart.
+
+  test/mutation_scope_inventory_test.dart asserts 100% accounting: every
+  hand-written source is in exactly one of this manifest or
+  mutation-sweep-backlog.txt — never neither, never both. The backlog ceiling is
+  0 (the ratchet): every source is swept clean at 100%.
+
+  Not listed, by declaration:
+    * generated parts (*.zorphy.dart, *.g.dart, *.zfa.dart, *.g.theme.dart) —
+      excluded by the gate default, covered by emitted contract suites;
+    * test/ sources and tooling — not lib sources, not mutation targets.
+-->
+<mutations version="1.2">
+  <files>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_engine.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_failure.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_model.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_model_lifecycle.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_model_store.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_module.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_platform_envelope.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_port.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_service.dart</file>
+    <file>packages/zuraffa_tesseract/lib/src/tesseract_value.dart</file>
+    <file>packages/zuraffa_tesseract/lib/zuraffa_tesseract.dart</file>
+    <file>packages/zuraffa_tesseract_android/lib/src/android_tesseract_channel.dart</file>
+    <file>packages/zuraffa_tesseract_android/lib/src/android_tesseract_port.dart</file>
+    <file>packages/zuraffa_tesseract_android/lib/src/register.dart</file>
+    <file>packages/zuraffa_tesseract_android/lib/zuraffa_tesseract_android.dart</file>
+    <file>packages/zuraffa_tesseract_darwin/lib/src/darwin_tesseract_channel.dart</file>
+    <file>packages/zuraffa_tesseract_darwin/lib/src/darwin_tesseract_port.dart</file>
+    <file>packages/zuraffa_tesseract_darwin/lib/src/register.dart</file>
+    <file>packages/zuraffa_tesseract_darwin/lib/zuraffa_tesseract_darwin.dart</file>
+    <file>packages/zuraffa_tesseract_linux/lib/src/linux_tesseract_channel.dart</file>
+    <file>packages/zuraffa_tesseract_linux/lib/src/linux_tesseract_port.dart</file>
+    <file>packages/zuraffa_tesseract_linux/lib/src/register.dart</file>
+    <file>packages/zuraffa_tesseract_linux/lib/zuraffa_tesseract_linux.dart</file>
+    <file>packages/zuraffa_tesseract_platform_interface/lib/src/tesseract_platform_port.dart</file>
+    <file>packages/zuraffa_tesseract_platform_interface/lib/zuraffa_tesseract_platform_interface.dart</file>
+    <file>packages/zuraffa_tesseract_web/lib/src/register.dart</file>
+    <file>packages/zuraffa_tesseract_web/lib/src/web_tesseract_channel.dart</file>
+    <file>packages/zuraffa_tesseract_web/lib/src/web_tesseract_port.dart</file>
+    <file>packages/zuraffa_tesseract_web/lib/zuraffa_tesseract_web.dart</file>
+  </files>
+  <package root="packages/zuraffa_tesseract" test-command="flutter test --concurrency=2"/>
+  <package root="packages/zuraffa_tesseract_android" test-command="flutter test --concurrency=2"/>
+  <package root="packages/zuraffa_tesseract_darwin" test-command="flutter test --concurrency=2"/>
+  <package root="packages/zuraffa_tesseract_linux" test-command="flutter test --concurrency=2"/>
+  <package root="packages/zuraffa_tesseract_platform_interface" test-command="flutter test --concurrency=2"/>
+  <package root="packages/zuraffa_tesseract_web" test-command="flutter test --concurrency=2"/>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2</command>
+  </commands>
+</mutations>

@@ -1,0 +1,13 @@
+# coverage-floor.txt — ratchet-only line-coverage floor for
+# packages/zuraffa_tesseract/lib/. Tracks arrrrny/zuraffa#2510.
+#
+# Measured by `zci coverage` on linux (ubuntu-latest) at commit
+# 951a10d722d30427f2d20a25f5561d545d0b7601: 146/170 executable lines
+# covered = 85.88% (truncated to 2 decimals). Generated *.g.dart /
+# *.zorphy.dart and the $Zorphy archetype bodies are excluded by policy;
+# the platform interface is declaration-only. Raise the number only by
+# raising real coverage — a ratchet, never lowered to accommodate a
+# red suite. scripts/coverage_gate.sh fails closed when the lcov is
+# missing/empty, the measured total is 0 (vacuous), or coverage drops
+# below this floor.
+linux 85.88

@@ -60,15 +60,15 @@ jobs:
           channel: stable
       - name: Resolve
         run: flutter pub get
-      - name: Measure the app-facing package
-        # The floor is the measured Linux baseline (85.88%: 146/170 lines) with
-        # one point of headroom; generated `*.zorphy.dart` is excluded by the
-        # engine. The platform interface is declaration-only (ZfaPlatformPort
-        # and a token), so its coverage is vacuous.
-        run: |
-          set -euo pipefail
-          cd packages/zuraffa_tesseract
-          dart run zuraffa_ci:zci coverage --min 85 --test-concurrency 2
+      - name: Enforce the coverage floor (fail-closed)
+        # The floor is the measured Linux baseline (85.88%: 146/170 lines),
+        # committed in coverage-floor.txt; generated *.zorphy.dart is
+        # excluded by the engine. scripts/coverage_gate.sh fails closed
+        # when the lcov is missing/empty, the measured total is 0
+        # (vacuous), or coverage drops below the floor. The platform
+        # interface is declaration-only (ZfaPlatformPort and a token), so
+        # its coverage is vacuous.
+        run: bash scripts/coverage_gate.sh
 
   native:
     name: Native ${{ matrix.os }}

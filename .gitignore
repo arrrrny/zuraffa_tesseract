@@ -17,3 +17,5 @@ pubspec.lock
 *.iml
 .DS_Store
 mutation-out/
+# Coverage reports: measured in CI (coverage-floor.txt), never committed
+coverage/

@@ -1,5 +1,6 @@
 # The mutation gate (zuraffa_codegen#751): the fleet's reusable diff sweep,
-# scoped to the changed files of this PR across every workspace member.
+# scoped to the changed files of this PR against the root mutation-scope.xml
+# (issue #9) across every workspace member, via the manifest's package routing.
 name: Mutation
 
 on:
@@ -20,6 +21,6 @@ jobs:
     uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@dc053b07798d06e69983e57ddba59877a86eeeb0
     with:
       mode: diff
-      auto-scope: true
-      auto-workspace: true
+      auto-scope: false
+      scope: mutation-scope.xml
       min-kill-rate: 100

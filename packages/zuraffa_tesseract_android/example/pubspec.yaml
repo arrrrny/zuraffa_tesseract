@@ -21,11 +21,3 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   lints: ^6.1.0
-
-dependency_overrides:
-  zuraffa_tesseract:
-    path: ../../zuraffa_tesseract
-  zuraffa_tesseract_android:
-    path: ../
-  zuraffa_tesseract_platform_interface:
-    path: ../../zuraffa_tesseract_platform_interface

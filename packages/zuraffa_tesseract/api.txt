@@ -76,11 +76,8 @@ package:zuraffa_tesseract/zuraffa_tesseract.dart:
     retainOwned (method: Uint8List Function(String, Uint8List))
   TesseractModule (class extends ZfaModule):
     new (constructor: TesseractModule Function({TesseractPort? port}))
-    dependsOn (getter: Set<String>)
     id (getter: String)
     service (getter: TesseractService?)
-    configure (method: void Function(ZfaBootstrapBuilder))
-    registerDescriptors (method: void Function(ZfaTypeRegistry))
     start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
     stop (method: Future<void> Function())
   TesseractPlatformEnvelope (class extends Object):
@@ -91,11 +88,9 @@ package:zuraffa_tesseract/zuraffa_tesseract.dart:
     timeout (getter: Duration)
     call (method: Future<Result<Map<String, Object?>?, AppFailure>> Function(String, Map<String, Object?>, {required ZfaContext context}))
   TesseractPlatformPort (class extends Object implements ZfaPlatformPort, abstract, interface):
-    dispose (method: Future<void> Function())
     verifyToken (method: String Function())
   TesseractPort (class extends Object implements TesseractPlatformPort, abstract):
     new (const constructor: TesseractPort Function())
-    dispose (method: Future<void> Function())
     isSupported (method: Future<Result<bool, AppFailure>> Function(ZfaContext))
     loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
     recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
@@ -188,7 +183,6 @@ package:zuraffa_tesseract/zuraffa_tesseract.dart:
     loadModel (method: Future<Result<TesseractModel, AppFailure>> Function({required Uint8List bytes, required ZfaContext context, required String id}))
     recognize (method: Future<Result<TesseractText, AppFailure>> Function({required ZfaContext context, required String modelId, required TesseractRequest request}))
     unloadModel (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String id}))
-    verifyToken (method: String Function())
   TesseractRequestOps (extension on TesseractRequest):
     usesVision (getter: bool)
     encode (method: Map<String, Object?> Function())
@@ -227,10 +221,7 @@ package:zorphy_annotation/src/zorphy_field.dart (^3.9.6):
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.6):
   ZorphyWireMode (referenced)
 package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.58):
-  ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.58):
-  ZfaTypeRegistry (referenced)
 package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.58):
   ZfaContext (referenced)
 package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.58):

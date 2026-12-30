@@ -193,7 +193,7 @@ void main() {
         ).hasMatch(mutation),
         isTrue,
       );
-      expect(mutation, contains('mode: diff'));
+      expect(mutation, contains('mode: sharded'));
     });
 
     test('the local gate exists', () {

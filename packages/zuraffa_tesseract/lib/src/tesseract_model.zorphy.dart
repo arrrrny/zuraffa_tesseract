@@ -527,7 +527,7 @@ abstract interface class TesseractRequestCopyWith {
     String? language,
     TesseractEngine? engine,
     Map<String, String>? options,
-    String? tessDataPath,
+    Object? tessDataPath = _sentinel,
   });
 }
 

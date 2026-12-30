@@ -4,12 +4,9 @@ environment:
 package:zuraffa_tesseract_platform_interface/zuraffa_tesseract_platform_interface.dart:
   tesseractPlatformContractToken (static const getter: String = 'zuraffa_tesseract.platform_interface.v1')
   TesseractPlatformPort (class extends Object implements ZfaPlatformPort, abstract, interface):
-    dispose (method: Future<void> Function())
     verifyToken (method: String Function())
-dart:async:
-  Future (referenced)
 dart:core:
   Object (referenced)
   String (referenced)
-package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.58):
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.72):
   ZfaPlatformPort (referenced)

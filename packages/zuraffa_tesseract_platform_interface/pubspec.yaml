@@ -4,7 +4,7 @@ description: >-
   TesseractPlatformPort seam (a ZfaPlatformPort with a verifyToken contract
   check). It depends on zuraffa_core alone; the domain port and OCR types live
   in the app-facing zuraffa_tesseract package, which implements it.
-version: 8.0.0-dev.70
+version: 8.0.0-dev.72
 homepage: https://zuraffa.com
 
 resolution: workspace

@@ -3,7 +3,7 @@ description: >-
   Tesseract OCR adapter for Android: bridges zuraffa_tesseract to the
   tesseract_ocr Android plugin (Tesseract4Android) over a typed method
   channel.
-version: 8.0.0-dev.70
+version: 8.0.0-dev.72
 homepage: https://zuraffa.com
 
 resolution: workspace
@@ -19,8 +19,8 @@ dependencies:
   # this plugin; the adapter's MethodChannel('tesseract_ocr') talks to it.
   tesseract_ocr: ^0.6.0
   zuraffa_core: ^8.0.0-dev.58
-  zuraffa_tesseract: ^8.0.0-dev.70
-  zuraffa_tesseract_platform_interface: ^8.0.0-dev.70
+  zuraffa_tesseract: ^8.0.0-dev.72
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.72
 
 dev_dependencies:
   flutter_test:

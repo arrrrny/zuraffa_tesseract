@@ -1,10 +1,16 @@
-# The mutation gate (zuraffa_codegen#751): the fleet's reusable diff sweep,
-# scoped to the changed files of this PR against the root mutation-scope.xml
-# (issue #9) across every workspace member, via the manifest's package routing.
+# The mutation gate (zuraffa_codegen#751): one daily full-scope sharded sweep
+# with its reports, off the pull-request path, scoped to the root
+# mutation-scope.xml (issue #9) across every workspace member, via the
+# manifest's package routing.
 name: Mutation
+## WORKAROUND(proof-gate-sharded): https://github.com/arrrrny/zuraffa_codegen/issues/2231 — .workarounds/proof-gate-sharded/workaround.md
+# The former per-PR mode: diff caller is replaced by this daily full-scope
+# sharded sweep; the gate's literal check is taught sharded in #2231.
 
 on:
-  pull_request:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
 
 # Least privilege: the gate reads the checkout, sweeps it and uploads its own
 # report; it never writes to the repository.
@@ -12,15 +18,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   mutation:
     name: Mutation gate
     uses: arrrrny/zuraffa_mutation_gate/.github/workflows/reusable-mutation.yml@dc053b07798d06e69983e57ddba59877a86eeeb0
     with:
-      mode: diff
+      mode: sharded
+      shards: 4
       auto-scope: false
       scope: mutation-scope.xml
       min-kill-rate: 100
+      aggregate-shards: true

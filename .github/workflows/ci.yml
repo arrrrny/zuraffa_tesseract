@@ -5,23 +5,26 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 # Least privilege: every job only reads the checkout.
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   federated:
+    if: github.event.action != 'closed'
     name: Federated plugin gate
     uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@1526f2dce32b7d796953df1b388d9a11b2a83244
     with:
       test-concurrency: 2
 
   proof:
+    if: github.event.action != 'closed'
     name: Boundary proof and TDD evidence
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +54,7 @@ jobs:
         run: zfa tdd verify --branch --base "origin/${{ github.base_ref }}"
 
   coverage:
+    if: github.event.action != 'closed'
     name: Coverage floor
     runs-on: ubuntu-latest
     steps:
@@ -71,6 +75,7 @@ jobs:
         run: bash scripts/coverage_gate.sh
 
   native:
+    if: github.event.action != 'closed'
     name: Native ${{ matrix.os }}
     strategy:
       fail-fast: false

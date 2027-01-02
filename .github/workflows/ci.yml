@@ -88,7 +88,6 @@ jobs:
         with:
           channel: stable
       - name: Resolve
-        shell: bash
         run: flutter pub get
       - name: Test the host-platform adapters
         shell: bash

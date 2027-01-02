@@ -220,6 +220,24 @@ class TesseractModelMockData {
   }
 }
 
+class TesseractModelWireFixtures {
+  TesseractModelWireFixtures._();
+
+  static Map<String, Object?> validMap({int seed = 0}) {
+    return TesseractModelMockData.single(seed: seed).toWire();
+  }
+
+  static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
+    final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..remove('id'));
+    maps.add(Map<String, Object?>.of(base)..['id'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..remove('byteLength'));
+    maps.add(Map<String, Object?>.of(base)..['byteLength'] = 'not-an-int');
+    return maps;
+  }
+}
+
 final class TesseractRequest
     implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   /// Mirrors the spec constructor, so a caller can build this value
@@ -451,7 +469,7 @@ final class TesseractRequest
     final map = <String, Object?>{};
     map['image'] = this.image;
     map['language'] = this.language;
-    map['engine'] = this.engine.name;
+    map['engine'] = EnumName(this.engine).name;
     map['options'] = this.options;
     final _tessDataPath = this.tessDataPath;
     if (_tessDataPath != null) {
@@ -585,6 +603,25 @@ class TesseractRequestMockData {
       count,
       (index) => single(seed: index),
     );
+  }
+}
+
+class TesseractRequestWireFixtures {
+  TesseractRequestWireFixtures._();
+
+  static Map<String, Object?> validMap({int seed = 0}) {
+    return TesseractRequestMockData.single(seed: seed).toWire();
+  }
+
+  static List<Map<String, Object?>> corruptMaps() {
+    final base = validMap();
+    final maps = <Map<String, Object?>>[];
+    maps.add(Map<String, Object?>.of(base)..remove('image'));
+    maps.add(Map<String, Object?>.of(base)..['image'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['language'] = 12345);
+    maps.add(Map<String, Object?>.of(base)..['options'] = 'not-a-map');
+    maps.add(Map<String, Object?>.of(base)..['tessDataPath'] = 12345);
+    return maps;
   }
 }
 
@@ -874,18 +911,42 @@ final class _TesseractModelDescriptor
     implements ZorphyValueDescriptor<TesseractModel> {
   const _TesseractModelDescriptor._();
 
+  static final List<ZorphyDescriptorField<TesseractModel, Object?>>
+  _descriptorAllFields = [
+    (ZorphyDescriptorField<TesseractModel, Object?>(
+      'id',
+      (entity) => entity.id,
+      (entity, value) => entity.copyWith(id: value as String),
+    )),
+    (ZorphyDescriptorField<TesseractModel, Object?>(
+      'byteLength',
+      (entity) => entity.byteLength,
+      (entity, value) => entity.copyWith(byteLength: value as int),
+    )),
+  ];
+
+  static final List<String> _descriptorPointers = [
+    TesseractModel.idPointer,
+    TesseractModel.byteLengthPointer,
+  ];
+
+  static final List<String> _descriptorWirePointers = [
+    TesseractModel.idPointer,
+    TesseractModel.byteLengthPointer,
+  ];
+
   String get typeName {
     return 'TesseractModel';
   }
 
-  List<Field<TesseractModel, Object?>> get fields {
+  List<ZorphyDescriptorField<TesseractModel, Object?>> get fields {
     return [
-      Field<TesseractModel, Object?>(
+      ZorphyDescriptorField<TesseractModel, Object?>(
         'id',
         (entity) => entity.id,
         (entity, value) => entity.copyWith(id: value as String),
       ),
-      Field<TesseractModel, Object?>(
+      ZorphyDescriptorField<TesseractModel, Object?>(
         'byteLength',
         (entity) => entity.byteLength,
         (entity, value) => entity.copyWith(byteLength: value as int),
@@ -904,12 +965,26 @@ final class _TesseractModelDescriptor
     return TesseractModel.fromWire(raw, mode: mode);
   }
 
-  Field<TesseractModel, Object?>? fieldByPath(String jsonPointer) {
-    final name = jsonPointer.startsWith('/')
-        ? jsonPointer.substring(1)
-        : jsonPointer;
-    for (final field in fields) {
-      if (field.name == name) return field;
+  ZorphyDescriptorField<TesseractModel, Object?>? fieldByPath(
+    String jsonPointer,
+  ) {
+    return _descriptorByPointer(jsonPointer);
+  }
+
+  static ZorphyDescriptorField<TesseractModel, Object?>? _descriptorByPointer(
+    String pointer,
+  ) {
+    final trimmed = pointer.startsWith('/') ? pointer.substring(1) : pointer;
+    final tokens = trimmed
+        .split('/')
+        .map((t) => t.replaceAll('~1', '/').replaceAll('~0', '~'))
+        .toList();
+    final canonical = '/${tokens.join('/')}';
+    for (var i = 0; i < _descriptorAllFields.length; i++) {
+      if (_descriptorPointers[i] == canonical ||
+          _descriptorWirePointers[i] == canonical) {
+        return _descriptorAllFields[i];
+      }
     }
     return null;
   }
@@ -920,34 +995,79 @@ final class _TesseractRequestDescriptor
     implements ZorphyValueDescriptor<TesseractRequest> {
   const _TesseractRequestDescriptor._();
 
+  static final List<ZorphyDescriptorField<TesseractRequest, Object?>>
+  _descriptorAllFields = [
+    (ZorphyDescriptorField<TesseractRequest, Object?>(
+      'image',
+      (entity) => entity.image,
+      (entity, value) => entity.copyWith(image: value as String),
+    )),
+    (ZorphyDescriptorField<TesseractRequest, Object?>(
+      'language',
+      (entity) => entity.language,
+      (entity, value) => entity.copyWith(language: value as String),
+    )),
+    (ZorphyDescriptorField<TesseractRequest, Object?>(
+      'engine',
+      (entity) => entity.engine,
+      (entity, value) => entity.copyWith(engine: value as TesseractEngine),
+    )),
+    (ZorphyDescriptorField<TesseractRequest, Object?>(
+      'options',
+      (entity) => entity.options,
+      (entity, value) => entity.copyWith(options: value as Map<String, String>),
+    )),
+    (ZorphyDescriptorField<TesseractRequest, Object?>(
+      'tessDataPath',
+      (entity) => entity.tessDataPath,
+      (entity, value) => entity.copyWith(tessDataPath: value as String?),
+    )),
+  ];
+
+  static final List<String> _descriptorPointers = [
+    TesseractRequest.imagePointer,
+    TesseractRequest.languagePointer,
+    TesseractRequest.enginePointer,
+    TesseractRequest.optionsPointer,
+    TesseractRequest.tessDataPathPointer,
+  ];
+
+  static final List<String> _descriptorWirePointers = [
+    TesseractRequest.imagePointer,
+    TesseractRequest.languagePointer,
+    TesseractRequest.enginePointer,
+    TesseractRequest.optionsPointer,
+    TesseractRequest.tessDataPathPointer,
+  ];
+
   String get typeName {
     return 'TesseractRequest';
   }
 
-  List<Field<TesseractRequest, Object?>> get fields {
+  List<ZorphyDescriptorField<TesseractRequest, Object?>> get fields {
     return [
-      Field<TesseractRequest, Object?>(
+      ZorphyDescriptorField<TesseractRequest, Object?>(
         'image',
         (entity) => entity.image,
         (entity, value) => entity.copyWith(image: value as String),
       ),
-      Field<TesseractRequest, Object?>(
+      ZorphyDescriptorField<TesseractRequest, Object?>(
         'language',
         (entity) => entity.language,
         (entity, value) => entity.copyWith(language: value as String),
       ),
-      Field<TesseractRequest, Object?>(
+      ZorphyDescriptorField<TesseractRequest, Object?>(
         'engine',
         (entity) => entity.engine,
         (entity, value) => entity.copyWith(engine: value as TesseractEngine),
       ),
-      Field<TesseractRequest, Object?>(
+      ZorphyDescriptorField<TesseractRequest, Object?>(
         'options',
         (entity) => entity.options,
         (entity, value) =>
             entity.copyWith(options: value as Map<String, String>),
       ),
-      Field<TesseractRequest, Object?>(
+      ZorphyDescriptorField<TesseractRequest, Object?>(
         'tessDataPath',
         (entity) => entity.tessDataPath,
         (entity, value) => entity.copyWith(tessDataPath: value as String?),
@@ -966,12 +1086,26 @@ final class _TesseractRequestDescriptor
     return TesseractRequest.fromWire(raw, mode: mode);
   }
 
-  Field<TesseractRequest, Object?>? fieldByPath(String jsonPointer) {
-    final name = jsonPointer.startsWith('/')
-        ? jsonPointer.substring(1)
-        : jsonPointer;
-    for (final field in fields) {
-      if (field.name == name) return field;
+  ZorphyDescriptorField<TesseractRequest, Object?>? fieldByPath(
+    String jsonPointer,
+  ) {
+    return _descriptorByPointer(jsonPointer);
+  }
+
+  static ZorphyDescriptorField<TesseractRequest, Object?>? _descriptorByPointer(
+    String pointer,
+  ) {
+    final trimmed = pointer.startsWith('/') ? pointer.substring(1) : pointer;
+    final tokens = trimmed
+        .split('/')
+        .map((t) => t.replaceAll('~1', '/').replaceAll('~0', '~'))
+        .toList();
+    final canonical = '/${tokens.join('/')}';
+    for (var i = 0; i < _descriptorAllFields.length; i++) {
+      if (_descriptorPointers[i] == canonical ||
+          _descriptorWirePointers[i] == canonical) {
+        return _descriptorAllFields[i];
+      }
     }
     return null;
   }

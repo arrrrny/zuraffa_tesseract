@@ -1,4 +1,6 @@
 name: zuraffa_tesseract_platform_interface_example
+version: 8.0.0-dev.72
+resolution: workspace
 description: Pure-Dart contract verification example for zuraffa_tesseract_platform_interface.
 publish_to: none
 

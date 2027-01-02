@@ -12,6 +12,12 @@ workspace:
   - packages/zuraffa_tesseract_darwin
   - packages/zuraffa_tesseract_linux
   - packages/zuraffa_tesseract_web
+  - packages/zuraffa_tesseract/example
+  - packages/zuraffa_tesseract_web/example
+  - packages/zuraffa_tesseract_platform_interface/example
+  - packages/zuraffa_tesseract_linux/example
+  - packages/zuraffa_tesseract_darwin/example
+  - packages/zuraffa_tesseract_android/example
 
 dev_dependencies:
   api_summary: ^1.3.1

@@ -1,4 +1,6 @@
 name: zuraffa_tesseract_android_example
+version: 8.0.0-dev.72
+resolution: workspace
 description: Offline verification example for zuraffa_tesseract_android.
 publish_to: none
 

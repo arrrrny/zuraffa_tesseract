@@ -560,10 +560,6 @@ void main() {
     },
   );
 
-  // WORKAROUND(federated-plugin-endorsements): https://github.com/arrrrny/zuraffa_tesseract/issues/16 — .workarounds/federated-plugin-endorsements/workaround.md
-  // Sibling adapters are not declared as Flutter plugin packages despite
-  // default_package endorsements in zuraffa_tesseract/pubspec.yaml; construct
-  // them directly over fake channels instead of relying on plugin registration.
   test('Federated sibling ports satisfy contract token offline', () async {
     final context = ZfaContext.root();
     final messenger =

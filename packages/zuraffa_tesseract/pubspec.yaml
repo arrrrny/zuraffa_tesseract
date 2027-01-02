@@ -31,20 +31,7 @@ topics:
   - zuraffa
   - clean-architecture
 
-# The federated endorsements (zuraffa_codegen#751): the app-facing package
-# names the implementation that serves each platform. The implementations
-# stay opt-in Flutter dependencies of the consuming app, so this package
-# remains pure Dart and its tests run under `dart test`.
-flutter:
-  plugin:
-    platforms:
-      android:
-        default_package: zuraffa_tesseract_android
-      ios:
-        default_package: zuraffa_tesseract_darwin
-      macos:
-        default_package: zuraffa_tesseract_darwin
-      linux:
-        default_package: zuraffa_tesseract_linux
-      web:
-        default_package: zuraffa_tesseract_web
+# The platform adapters (zuraffa_tesseract_android/_darwin/_linux/_web) are
+# opt-in non-plugin Dart wrapper packages: they bridge to the external
+# tesseract_ocr plugin and consuming apps depend on them directly. This
+# package is pure Dart and declares no Flutter plugin platforms (issue #16).

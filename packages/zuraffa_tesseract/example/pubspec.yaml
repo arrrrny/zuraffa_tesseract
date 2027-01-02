@@ -1,4 +1,6 @@
 name: zuraffa_tesseract_example
+version: 8.0.0-dev.72
+resolution: workspace
 description: Runnable offline example and verification suite for the zuraffa_tesseract federated plugin.
 publish_to: none
 

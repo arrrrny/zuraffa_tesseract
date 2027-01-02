@@ -96,21 +96,45 @@ void main() {
       );
     });
 
-    test('the app-facing package endorses every platform implementation', () {
-      expect(app, contains('default_package: zuraffa_tesseract_android'));
-      expect(app, contains('default_package: zuraffa_tesseract_darwin'));
-      expect(app, contains('default_package: zuraffa_tesseract_linux'));
-      expect(app, contains('default_package: zuraffa_tesseract_web'));
-      // Darwin serves both Apple platforms.
-      final ios = RegExp(
-        r'ios:\s*\n\s*default_package:\s*(\S+)',
-      ).firstMatch(app)?.group(1);
-      final macos = RegExp(
-        r'macos:\s*\n\s*default_package:\s*(\S+)',
-      ).firstMatch(app)?.group(1);
-      expect(ios, 'zuraffa_tesseract_darwin');
-      expect(macos, 'zuraffa_tesseract_darwin');
-    });
+    test(
+      'the app-facing package is pure Dart with no Flutter plugin endorsements',
+      () {
+        // Issue #16: the four adapters are opt-in non-plugin Dart wrappers (they
+        // bridge to the external tesseract_ocr plugin), so zuraffa_tesseract must
+        // not claim Flutter plugin platforms with default_package endorsements to
+        // non-plugin packages. This assertion is red until the endorsements are
+        // removed from packages/zuraffa_tesseract/pubspec.yaml.
+        expect(app, isNot(contains('default_package')));
+        expect(
+          RegExp(r'^\s*flutter:\s*\n\s*plugin:', multiLine: true).hasMatch(app),
+          isFalse,
+          reason: 'zuraffa_tesseract must not declare a flutter.plugin section',
+        );
+      },
+    );
+
+    test(
+      'every platform adapter is a non-plugin wrapper, not a Flutter plugin',
+      () {
+        for (final member in [
+          'packages/zuraffa_tesseract_android',
+          'packages/zuraffa_tesseract_darwin',
+          'packages/zuraffa_tesseract_linux',
+          'packages/zuraffa_tesseract_web',
+        ]) {
+          final pubspec = _read(root, '$member/pubspec.yaml');
+          expect(
+            RegExp(
+              r'^\s*flutter:\s*\n\s*plugin:',
+              multiLine: true,
+            ).hasMatch(pubspec),
+            isFalse,
+            reason: '$member must not declare a flutter.plugin section',
+          );
+          expect(pubspec, isNot(contains('default_package')));
+        }
+      },
+    );
 
     test('every member is in lockstep', () {
       final versions = <String, String>{

@@ -3,13 +3,13 @@ description: >-
   Tesseract OCR adapter for Flutter Web: bridges zuraffa_tesseract to the
   tesseract_ocr web plugin (tesseract.js WebAssembly) over an injected JS
   interop transport.
-version: 8.0.0-dev.72
+version: 8.0.0-dev.82
 homepage: https://zuraffa.com
 
 resolution: workspace
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.14.0
   flutter: ">=3.19.0"
 
 dependencies:
@@ -18,9 +18,9 @@ dependencies:
   # The web implementation (TesseractOcrWeb) lives in this plugin; the
   # adapter's JS interop transport talks to it.
   tesseract_ocr: ^0.6.0
-  zuraffa_core: ^8.0.0-dev.72
-  zuraffa_tesseract: ^8.0.0-dev.72
-  zuraffa_tesseract_platform_interface: ^8.0.0-dev.72
+  zuraffa_core: ^8.0.0-dev.82
+  zuraffa_tesseract: ^8.0.0-dev.82
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.82
 
 dev_dependencies:
   flutter_test:

@@ -5,13 +5,12 @@ description: Runnable offline example and verification suite for the zuraffa_tes
 publish_to: none
 
 environment:
-  sdk: ^3.11.0
-  flutter: ">=3.41.0"
-
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 dependencies:
   flutter:
     sdk: flutter
-  zuraffa_core: ^8.0.0-dev.72
+  zuraffa_core: ^8.0.0-dev.82
   zuraffa_tesseract:
     path: ../
   zuraffa_tesseract_android:

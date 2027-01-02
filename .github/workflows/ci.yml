@@ -19,7 +19,7 @@ jobs:
   federated:
     if: github.event.action != 'closed'
     name: Federated plugin gate
-    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@1526f2dce32b7d796953df1b388d9a11b2a83244
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@7e191fb5a670167d04b67c1cce9cdfa77fe5b005
     with:
       test-concurrency: 2
 

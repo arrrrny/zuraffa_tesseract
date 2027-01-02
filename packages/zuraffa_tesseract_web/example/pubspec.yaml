@@ -5,13 +5,13 @@ description: Offline verification example for zuraffa_tesseract_web.
 publish_to: none
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.14.0
   flutter: ">=3.19.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  zuraffa_core: ^8.0.0-dev.72
+  zuraffa_core: ^8.0.0-dev.82
   zuraffa_tesseract:
     path: ../../zuraffa_tesseract
   zuraffa_tesseract_platform_interface:

@@ -1,11 +1,10 @@
 name: zuraffa_tesseract_workspace
 description: Workspace for the zuraffa_tesseract federated plugin.
-version: 8.0.0-dev.72
+version: 8.0.0-dev.82
 publish_to: none
 
 environment:
-  sdk: ^3.11.0
-
+  sdk: ^3.14.0
 workspace:
   - packages/zuraffa_tesseract
   - packages/zuraffa_tesseract_platform_interface
@@ -25,6 +24,6 @@ dev_dependencies:
   lints: ^6.1.0
   mutation_test: ^1.8.1
   test: ^1.25.0
-  zuraffa_ci: ^1.5.14
-  zuraffa_mutation_gate: ^0.20.2
-  zuraffa_mutation_test: ^2.0.11
+  zuraffa_ci: ^1.5.16
+  zuraffa_mutation_gate: ^0.20.7
+  zuraffa_mutation_test: ^2.0.13

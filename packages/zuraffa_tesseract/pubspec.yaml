@@ -2,25 +2,24 @@ name: zuraffa_tesseract
 description: >-
   Typed Tesseract OCR for the Zuraffa ecosystem: a pure-Dart port, a model
   lifecycle facade, and typed failures behind an injected platform channel.
-version: 8.0.0-dev.72
+version: 8.0.0-dev.82
 homepage: https://zuraffa.com
 
 resolution: workspace
 
 environment:
-  sdk: ^3.11.0
-  flutter: ">=3.41.0"
-
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 dependencies:
-  zorphy_annotation: ^3.11.8
-  zuraffa_core: ^8.0.0-dev.72
-  zuraffa_tesseract_platform_interface: ^8.0.0-dev.72
+  zorphy_annotation: ^5.0.1
+  zuraffa_core: ^8.0.0-dev.82
+  zuraffa_tesseract_platform_interface: ^8.0.0-dev.82
 
 dev_dependencies:
   build_runner: ^2.17.2
   lints: ^6.1.0
   test: ^1.25.0
-  zorphy: ^3.11.8
+  zorphy: ^5.0.1
 
 repository: https://github.com/arrrrny/zuraffa_tesseract
 issue_tracker: https://github.com/arrrrny/zuraffa_tesseract/issues
